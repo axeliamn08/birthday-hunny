@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX HORIZON // Birthday Edition 3D Racing Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts for AAA Racing HUD & Romantic Birthday Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --accent-primary: #ff2e63;
+      --accent-secondary: #08d9d6;
+      --accent-gold: #ffd166;
+      --glass-bg: rgba(11, 15, 25, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #06080f;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .font-rajdhani { font-family: 'Rajdhani', sans-serif; }
+    .font-playfair { font-family: 'Playfair Display', serif; }
+
+    /* Premium Dark Glassmorphism Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(16, 21, 36, 0.80), rgba(8, 11, 20, 0.86));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .glass-card.active {
+      background: linear-gradient(135deg, rgba(255, 46, 99, 0.22), rgba(8, 217, 214, 0.14));
+      border-color: #ff2e63;
+      box-shadow: 0 0 22px rgba(255, 46, 99, 0.28);
+    }
+
+    /* Navigation Sidebar Items */
+    .nav-btn {
+      position: relative;
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+
+    .nav-btn::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 3px;
+      background: linear-gradient(180deg, #ff2e63, #08d9d6);
+      border-radius: 0 4px 4px 0;
+      transform: scaleY(0);
+      transition: transform 0.25s ease;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(255, 46, 99, 0.22), transparent);
+      color: #ffffff;
+    }
+
+    .nav-btn.active::before {
+      transform: scaleY(1);
+    }
+
+    /* Primary Race Launch CTA */
+    .btn-race-glow {
+      background: linear-gradient(135deg, #ff2e63 0%, #ff5e3a 50%, #ff2e63 100%);
+      background-size: 200% auto;
+      box-shadow: 0 8px 28px rgba(255, 46, 99, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: all 0.3s ease;
+    }
+
+    .btn-race-glow:hover {
+      background-position: right center;
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 12px 34px rgba(255, 46, 99, 0.7);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 46, 99, 0.6);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff2e63;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(255, 46, 99, 0.8);
+    }
+
+    /* Touch / On-screen Driving Controls */
+    .drive-pad-btn {
+      background: rgba(12, 17, 30, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      touch-action: none;
+    }
+
+    .drive-pad-btn:active, .drive-pad-btn.pressed {
+      transform: scale(0.93);
+      background: rgba(255, 46, 99, 0.38);
+      border-color: #ff2e63;
+      box-shadow: 0 0 24px rgba(255, 46, 99, 0.6);
+    }
+
+    .drive-pad-btn.boost-btn:active, .drive-pad-btn.boost-btn.pressed {
+      background: rgba(8, 217, 214, 0.4);
+      border-color: #08d9d6;
+      box-shadow: 0 0 28px rgba(8, 217, 214, 0.75);
+    }
+
+    /* Speed Lines Overlay during Boost */
+    #speed-lines {
+      background: radial-gradient(circle at center, transparent 48%, rgba(8, 217, 214, 0.18) 85%, rgba(255, 46, 99, 0.28) 100%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    /* Birthday Letter Styling */
+    .birthday-card {
+      background: radial-gradient(circle at top right, rgba(255, 117, 143, 0.22), transparent 55%),
+                  radial-gradient(circle at bottom left, rgba(255, 209, 102, 0.18), transparent 55%),
+                  linear-gradient(160deg, rgba(22, 14, 34, 0.90), rgba(12, 9, 22, 0.94));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(255, 77, 109, 0.28);
+    }
+
+    .glow-gold-text {
+      text-shadow: 0 0 24px rgba(255, 209, 102, 0.55), 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .cursor-blink::after {
+      content: '▍';
+      color: #ffd166;
+      animation: blink 0.85s infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* Confetti Canvas Overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Primary 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Boost Speed Vignette -->
+  <div id="speed-lines" class="fixed inset-0 z-10"></div>
+
+  <!-- Confetti Particle Overlay for Birthday Finale -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-banner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+    <div class="glass-panel px-5 py-2.5 rounded-full flex items-center gap-2.5 border border-emerald-400/40 shadow-lg">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+      <span id="toast-text" class="font-rajdhani font-semibold tracking-wider text-sm uppercase text-white">Saved!</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. GARAGE & MAIN MENU INTERFACE                                       -->
+  <!-- ===================================================================== -->
+  <div id="garage-ui" class="fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-5 pointer-events-none transition-opacity duration-500">
+
+    <!-- Top Header Bar -->
+    <header class="flex items-center justify-between gap-3 pointer-events-auto">
+      <div class="glass-panel px-4 py-2.5 rounded-2xl flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center shadow-lg shadow-rose-500/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-orbitron font-extrabold text-sm sm:text-lg tracking-wider bg-gradient-to-r from-white via-rose-100 to-amber-200 bg-clip-text text-transparent">
+              APEX HORIZON
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-orbitron font-bold uppercase tracking-widest rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              Birthday Edition
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-rajdhani tracking-widest uppercase hidden sm:block">
+            3D Showroom &amp; Custom Racing Simulator
+          </p>
+        </div>
+      </div>
+
+      <!-- Garage Interactive Hint + Audio & Camera Controls -->
+      <div class="flex items-center gap-2">
+        <div class="hidden lg:flex glass-panel px-3.5 py-2 rounded-xl items-center gap-2 text-xs text-slate-300 font-rajdhani tracking-wider">
+          <span class="text-rose-400">🖱️ DRAG</span> TO ROTATE • <span class="text-cyan-400">SCROLL</span> TO ZOOM
+        </div>
+
+        <button id="btn-turntable" onclick="toggleTurntable()" title="Toggle Showroom Turntable"
+          class="glass-panel p-2.5 rounded-xl text-slate-200 hover:text-cyan-400 hover:border-cyan-400/40 transition flex items-center gap-1.5 text-xs font-rajdhani font-semibold tracking-wider">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline" id="turntable-label">SPIN: ON</span>
+        </button>
+
+        <button onclick="toggleMute()" id="garage-mute-btn" title="Mute / Unmute Audio"
+          class="glass-panel p-2.5 rounded-xl text-slate-200 hover:text-rose-400 hover:border-rose-400/40 transition">
+          <svg id="garage-sound-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area: Left Sidebar + Center Open Showroom + Right Context Panel -->
+    <div class="flex-1 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 my-2 min-h-0">
+
+      <!-- LEFT NAVIGATION SIDEBAR -->
+      <nav class="glass-panel rounded-2xl p-2 sm:p-3 flex md:flex-col justify-between md:justify-start gap-1.5 pointer-events-auto md:w-56 shrink-0 overflow-x-auto">
+        <button onclick="switchMenuTab('home')" data-tab="home" class="nav-btn active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-rajdhani font-bold tracking-wider text-sm sm:text-base text-slate-300 hover:text-white whitespace-nowrap">
+          <svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>HOME</span>
+        </button>
+
+        <button onclick="switchMenuTab('cars')" data-tab="cars" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-rajdhani font-bold tracking-wider text-sm sm:text-base text-slate-300 hover:text-white whitespace-nowrap">
+          <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+          <span>CHOOSE CAR</span>
+        </button>
+
+        <button onclick="switchMenuTab('customize')" data-tab="customize" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-rajdhani font-bold tracking-wider text-sm sm:text-base text-slate-300 hover:text-white whitespace-nowrap">
+          <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+          <span>CUSTOMIZE</span>
+        </button>
+
+        <button onclick="switchMenuTab('tracks')" data-tab="tracks" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-rajdhani font-bold tracking-wider text-sm sm:text-base text-slate-300 hover:text-white whitespace-nowrap">
+          <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          <span>RACE TRACKS</span>
+        </button>
+
+        <button onclick="switchMenuTab('settings')" data-tab="settings" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-rajdhani font-bold tracking-wider text-sm sm:text-base text-slate-300 hover:text-white whitespace-nowrap">
+          <svg class="w-5 h-5 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>SETTINGS</span>
+        </button>
+
+        <div class="hidden md:block my-2 border-t border-white/10"></div>
+
+        <!-- Prominent Start Game Action -->
+        <button onclick="startRace()" class="btn-race-glow px-4 py-3 rounded-xl font-orbitron font-bold text-xs sm:text-sm tracking-wider text-white flex items-center justify-center gap-2 whitespace-nowrap md:mt-auto">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>START GAME</span>
+        </button>
+      </nav>
+
+      <!-- CENTER SPACE (Transparent so user sees & orbits the 3D Car in Showroom) -->
+      <div class="flex-1 hidden md:flex flex-col items-center justify-end pb-2 pointer-events-none">
+        <!-- Quick Car Switcher Pill at Bottom of Showroom -->
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-4 pointer-events-auto">
+          <button onclick="cycleCar(-1)" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition" title="Previous Car">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="text-center min-w-[190px]">
+            <div id="center-car-category" class="text-[10px] font-orbitron tracking-widest text-rose-400 uppercase">AMERICAN MUSCLE</div>
+            <div id="center-car-name" class="font-rajdhani font-bold text-lg tracking-wider text-white">FORD MUSTANG GT</div>
+          </div>
+          <button onclick="cycleCar(1)" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition" title="Next Car">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL (Dynamic Content based on Active Tab) -->
+      <aside class="glass-panel rounded-2xl p-4 sm:p-5 pointer-events-auto w-full md:w-[370px] lg:w-[400px] max-h-[54vh] md:max-h-[78vh] flex flex-col overflow-hidden shrink-0">
+
+        <!-- TAB 1: HOME OVERVIEW & SPECS -->
+        <div id="panel-home" class="tab-panel flex flex-col h-full overflow-y-auto pr-1 space-y-4">
+          <div>
+            <div class="flex items-center justify-between">
+              <span id="home-car-badge" class="px-2.5 py-0.5 rounded-md text-[10px] font-orbitron font-bold uppercase tracking-widest bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                V8 PERFORMANCE
+              </span>
+              <span class="text-xs font-rajdhani text-slate-400 uppercase tracking-widest">CLASS S-780</span>
+            </div>
+            <h2 id="home-car-title" class="font-orbitron font-extrabold text-xl sm:text-2xl text-white mt-1.5 tracking-wide">
+              FORD MUSTANG GT
+            </h2>
+            <p id="home-car-desc" class="text-xs text-slate-300/90 leading-relaxed mt-1">
+              Iconic American V8 muscle tuned for high-speed straights, aggressive cornering balance, and roaring exhaust acoustics.
+            </p>
+          </div>
+
+          <!-- Performance Telemetry Bars -->
+          <div class="glass-card rounded-xl p-3.5 space-y-2.5">
+            <div class="text-[11px] font-orbitron font-bold tracking-widest text-slate-400 uppercase">Vehicle Telemetry</div>
+            <div>
+              <div class="flex justify-between text-xs font-rajdhani font-semibold mb-1">
+                <span class="text-slate-300">TOP SPEED</span>
+                <span id="stat-speed-val" class="text-cyan-400">318 KM/H</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="stat-speed-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-500" style="width: 84%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-rajdhani font-semibold mb-1">
+                <span class="text-slate-300">ACCELERATION</span>
+                <span id="stat-accel-val" class="text-rose-400">8.6 / 10</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="stat-accel-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-500" style="width: 86%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-rajdhani font-semibold mb-1">
+                <span class="text-slate-300">HANDLING &amp; GRIP</span>
+                <span id="stat-handling-val" class="text-emerald-400">8.2 / 10</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="stat-handling-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500" style="width: 82%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-rajdhani font-semibold mb-1">
+                <span class="text-slate-300">NITRO BOOST</span>
+                <span id="stat-nitro-val" class="text-amber-300">9.0 / 10</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="stat-nitro-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500 transition-all duration-500" style="width: 90%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Track Summary Card -->
+          <div class="glass-card rounded-xl p-3.5 border border-rose-500/30 bg-gradient-to-br from-rose-500/10 to-amber-500/5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-orbitron tracking-widest uppercase text-amber-300">Selected Destination</span>
+              <button onclick="switchMenuTab('tracks')" class="text-[11px] font-rajdhani font-bold text-rose-400 hover:underline uppercase">Change Track →</button>
+            </div>
+            <div id="home-track-name" class="font-orbitron font-bold text-sm text-white">🎂 BIRTHDAY ADVENTURE</div>
+            <p id="home-track-desc" class="text-[11px] text-slate-300 mt-0.5">
+              A magical sunset hilltop journey filled with flowers, floating balloons, and a special birthday surprise at the finish.
+            </p>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1 mt-auto">
+            <button onclick="switchMenuTab('customize')" class="glass-card py-2.5 px-3 rounded-xl font-rajdhani font-bold text-xs tracking-wider uppercase text-white flex items-center justify-center gap-1.5">
+              <span>🎨</span> Customize Car
+            </button>
+            <button onclick="startRace()" class="btn-race-glow py-2.5 px-3 rounded-xl font-orbitron font-bold text-xs tracking-wider uppercase text-white flex items-center justify-center gap-1.5">
+              <span>🏁</span> Race Now
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: CHOOSE CAR -->
+        <div id="panel-cars" class="tab-panel hidden flex-col h-full overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-orbitron font-bold text-base text-white tracking-wider">SHOWROOM FLEET</h2>
+              <p class="text-[11px] text-slate-400">Select your machine &amp; inspect in 3D</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="adjustZoom(-1.2)" class="glass-card px-2.5 py-1 rounded-lg text-xs font-bold text-slate-200" title="Zoom In">+</button>
+              <button onclick="adjustZoom(1.2)" class="glass-card px-2.5 py-1 rounded-lg text-xs font-bold text-slate-200" title="Zoom Out">−</button>
+            </div>
+          </div>
+
+          <div id="car-list-container" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3: CAR CUSTOMIZATION -->
+        <div id="panel-customize" class="tab-panel hidden flex-col h-full overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="font-orbitron font-bold text-base text-white tracking-wider">MODIFICATION STUDIO</h2>
+              <p class="text-[11px] text-slate-400">Live 3D visual &amp; aero tuning</p>
+            </div>
+            <span class="text-[10px] font-orbitron px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE 3D</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto space-y-4 pr-1 pb-2">
+            <!-- Exterior Paint Colors -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300">Exterior Paint</label>
+                <span id="current-color-label" class="text-[11px] font-mono text-rose-300">#FF2E63</span>
+              </div>
+              <div class="grid grid-cols-5 gap-2">
+                <button onclick="setCarColor('#e11d48', 'Crimson Red')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#e11d48" title="Red"></button>
+                <button onclick="setCarColor('#111827', 'Obsidian Black')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#111827" title="Black"></button>
+                <button onclick="setCarColor('#f8fafc', 'Pearl White')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#f8fafc" title="White"></button>
+                <button onclick="setCarColor('#ff4d8d', 'Sakura Pink')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#ff4d8d" title="Pink"></button>
+                <button onclick="setCarColor('#0284c7', 'Cobalt Blue')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#0284c7" title="Blue"></button>
+                <button onclick="setCarColor('#7c3aed', 'Royal Purple')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#7c3aed" title="Purple"></button>
+                <button onclick="setCarColor('#94a3b8', 'Titanium Silver')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#94a3b8" title="Silver"></button>
+                <button onclick="setCarColor('#eab308', 'Solar Yellow')" class="color-swatch h-8 rounded-lg border-2 border-white/20 hover:scale-105 transition" style="background:#eab308" title="Yellow"></button>
+                <label class="col-span-2 h-8 rounded-lg border border-dashed border-white/35 flex items-center justify-center gap-1.5 cursor-pointer hover:border-rose-400 transition bg-white/5 text-[11px] font-rajdhani font-bold">
+                  <span>🎨 CUSTOM</span>
+                  <input type="color" id="custom-color-picker" value="#ff2e63" oninput="setCarColor(this.value, 'Custom Shade')" class="w-4 h-4 bg-transparent border-0 cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Paint Finish Type -->
+            <div>
+              <label class="block text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300 mb-2">Paint Finish &amp; Surface</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setPaintFinish('metallic')" data-finish="metallic" class="finish-btn glass-card active py-2 rounded-lg text-xs font-rajdhani font-bold uppercase tracking-wider">Metallic</button>
+                <button onclick="setPaintFinish('glossy')" data-finish="glossy" class="finish-btn glass-card py-2 rounded-lg text-xs font-rajdhani font-bold uppercase tracking-wider">Glossy</button>
+                <button onclick="setPaintFinish('matte')" data-finish="matte" class="finish-btn glass-card py-2 rounded-lg text-xs font-rajdhani font-bold uppercase tracking-wider">Matte</button>
+              </div>
+            </div>
+
+            <!-- Saturation & Reflection Sliders -->
+            <div class="glass-card rounded-xl p-3 space-y-3">
+              <div>
+                <div class="flex justify-between text-[11px] font-rajdhani font-bold uppercase text-slate-300 mb-1">
+                  <span>Color Saturation</span>
+                  <span id="saturation-val" class="text-cyan-400">100%</span>
+                </div>
+                <input type="range" id="saturation-slider" min="20" max="150" value="100" oninput="updatePaintSliders()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] font-rajdhani font-bold uppercase text-slate-300 mb-1">
+                  <span>Clearcoat Reflection</span>
+                  <span id="reflection-val" class="text-rose-400">85%</span>
+                </div>
+                <input type="range" id="reflection-slider" min="0" max="100" value="85" oninput="updatePaintSliders()" />
+              </div>
+            </div>
+
+            <!-- Racing Stripes & Livery Decals -->
+            <div>
+              <label class="block text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300 mb-2">Body Livery &amp; Decals</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setDecalStyle('none')" data-decal="none" class="decal-btn glass-card active py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Clean Factory</button>
+                <button onclick="setDecalStyle('stripes')" data-decal="stripes" class="decal-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Racing Stripes</button>
+                <button onclick="setDecalStyle('velocity')" data-decal="velocity" class="decal-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">GT Side Decals</button>
+                <button onclick="setDecalStyle('birthday')" data-decal="birthday" class="decal-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold text-amber-300">❤️ Birthday Edition</button>
+              </div>
+            </div>
+
+            <!-- Spoilers -->
+            <div>
+              <label class="block text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300 mb-2">Rear Aero Spoiler</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setSpoilerStyle('none')" data-spoiler="none" class="spoiler-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">No Wing</button>
+                <button onclick="setSpoilerStyle('lip')" data-spoiler="lip" class="spoiler-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Sport Lip</button>
+                <button onclick="setSpoilerStyle('gt')" data-spoiler="gt" class="spoiler-btn glass-card active py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Carbon GT Wing</button>
+                <button onclick="setSpoilerStyle('twin')" data-spoiler="twin" class="spoiler-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Twin Aero Blade</button>
+              </div>
+            </div>
+
+            <!-- Wheels & Rims -->
+            <div>
+              <label class="block text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300 mb-2">Forged Wheels &amp; Rims</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setRimStyle('silver')" data-rim="silver" class="rim-btn glass-card active py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Brushed Alloy</button>
+                <button onclick="setRimStyle('gold')" data-rim="gold" class="rim-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold text-amber-300">Championship Gold</button>
+                <button onclick="setRimStyle('black')" data-rim="black" class="rim-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold">Stealth Carbon</button>
+                <button onclick="setRimStyle('neon')" data-rim="neon" class="rim-btn glass-card py-2 px-2.5 rounded-lg text-xs font-rajdhani font-bold text-cyan-300">Neon Cyber Rim</button>
+              </div>
+            </div>
+
+            <!-- Neon Underglow -->
+            <div>
+              <label class="block text-xs font-rajdhani font-bold uppercase tracking-wider text-slate-300 mb-2">Neon Underglow Kit</label>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button onclick="setNeonColor('off')" data-neon="off" class="neon-btn glass-card py-1.5 rounded-lg text-[11px] font-rajdhani font-bold">OFF</button>
+                <button onclick="setNeonColor('#ff2e63')" data-neon="#ff2e63" class="neon-btn glass-card active py-1.5 rounded-lg text-[11px] font-rajdhani font-bold text-rose-400">PINK</button>
+                <button onclick="setNeonColor('#08d9d6')" data-neon="#08d9d6" class="neon-btn glass-card py-1.5 rounded-lg text-[11px] font-rajdhani font-bold text-cyan-400">CYAN</button>
+                <button onclick="setNeonColor('#a855f7')" data-neon="#a855f7" class="neon-btn glass-card py-1.5 rounded-lg text-[11px] font-rajdhani font-bold text-purple-400">VIOLET</button>
+                <button onclick="setNeonColor('#ffd166')" data-neon="#ffd166" class="neon-btn glass-card py-1.5 rounded-lg text-[11px] font-rajdhani font-bold text-amber-300">GOLD</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reset & Save Buttons -->
+          <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/10 mt-1">
+            <button onclick="resetCustomization()" class="glass-card py-2.5 rounded-xl font-rajdhani font-bold text-xs tracking-wider uppercase text-slate-300 hover:text-white">
+              ↺ Reset
+            </button>
+            <button onclick="saveCustomization()" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 py-2.5 rounded-xl font-orbitron font-bold text-xs tracking-wider uppercase text-slate-950 shadow-lg shadow-emerald-500/25 transition">
+              ✓ Save Look
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 4: RACE TRACKS -->
+        <div id="panel-tracks" class="tab-panel hidden flex-col h-full overflow-hidden">
+          <div class="mb-2.5">
+            <h2 class="font-orbitron font-bold text-base text-white tracking-wider">SELECT CIRCUIT</h2>
+            <p class="text-[11px] text-slate-400">Choose your environment &amp; launch</p>
+          </div>
+
+          <div id="track-list-container" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <button onclick="startRace()" class="btn-race-glow w-full py-3 rounded-xl font-orbitron font-bold text-xs tracking-wider uppercase text-white mt-3">
+            🏁 Launch Selected Track
+          </button>
+        </div>
+
+        <!-- TAB 5: SETTINGS -->
+        <div id="panel-settings" class="tab-panel hidden flex-col h-full overflow-y-auto space-y-4 pr-1">
+          <div>
+            <h2 class="font-orbitron font-bold text-base text-white tracking-wider">SIMULATOR SETTINGS</h2>
+            <p class="text-[11px] text-slate-400">Audio, Driving Assist &amp; Controls</p>
+          </div>
+
+          <div class="glass-card rounded-xl p-3.5 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-rajdhani font-bold uppercase text-slate-200 mb-1">
+                <span>Master Volume</span>
+                <span id="vol-master-label" class="text-cyan-400">80%</span>
+              </div>
+              <input type="range" id="vol-master" min="0" max="100" value="80" oninput="updateAudioSettings()" />
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs font-rajdhani font-bold uppercase text-slate-300">Engine &amp; Tire SFX</span>
+              <input type="checkbox" id="toggle-sfx" checked onchange="updateAudioSettings()" class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-rajdhani font-bold uppercase text-slate-300">Music &amp; Celebration Theme</span>
+              <input type="checkbox" id="toggle-music" checked onchange="updateAudioSettings()" class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="glass-card rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-rajdhani font-bold uppercase text-white">Default Auto-Drive Assist</div>
+                <div class="text-[11px] text-slate-400">AI steers smoothly along the track</div>
+              </div>
+              <input type="checkbox" id="setting-autodrive" onchange="syncAutoDriveSetting(this.checked)" class="w-4 h-4 accent-cyan-400 rounded cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="glass-card rounded-xl p-3.5 space-y-1.5 text-xs text-slate-300">
+            <div class="font-orbitron font-bold text-[11px] text-amber-300 uppercase mb-1">Keyboard &amp; Touch Controls</div>
+            <div class="flex justify-between"><span class="text-slate-400">Accelerate:</span><span class="font-mono text-white">W / ↑ / GAS</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Brake / Reverse:</span><span class="font-mono text-white">S / ↓ / SPACE</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Steer Left / Right:</span><span class="font-mono text-white">A, D / ←, →</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Nitro Boost:</span><span class="font-mono text-cyan-300">SHIFT / BOOST</span></div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- Bottom Mobile Quick Car Bar (Visible only on small screens) -->
+    <div class="flex md:hidden items-center justify-between glass-panel px-3 py-2 rounded-xl pointer-events-auto">
+      <button onclick="cycleCar(-1)" class="p-1.5 rounded-lg bg-white/10 text-white">◀</button>
+      <div class="text-center">
+        <div id="mobile-car-name" class="font-orbitron font-bold text-xs text-white">FORD MUSTANG GT</div>
+        <div id="mobile-track-name" class="text-[10px] text-amber-300 font-rajdhani uppercase">Track: Birthday Adventure</div>
+      </div>
+      <button onclick="cycleCar(1)" class="p-1.5 rounded-lg bg-white/10 text-white">▶</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. IN-GAME RACING HUD & TOUCH/DESKTOP DRIVING CONTROLS               -->
+  <!-- ===================================================================== -->
+  <div id="racing-hud" class="fixed inset-0 z-30 hidden flex-col justify-between p-3 sm:p-5 pointer-events-none">
+
+    <!-- Top Racing Telemetry & Controls Bar -->
+    <div class="flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
+
+      <!-- Left: Exit to Garage + Track Title -->
+      <div class="flex items-center gap-2">
+        <button onclick="returnToGarage()" class="glass-panel px-3.5 py-2 rounded-xl font-rajdhani font-bold text-xs sm:text-sm uppercase tracking-wider text-slate-200 hover:text-rose-400 hover:border-rose-400/40 transition flex items-center gap-1.5">
+          <span>←</span> Garage
+        </button>
+
+        <div class="glass-panel px-3.5 py-2 rounded-xl hidden sm:block">
+          <div class="text-[10px] font-orbitron uppercase tracking-widest text-amber-300" id="hud-track-subtitle">SPECIAL EVENT</div>
+          <div class="font-rajdhani font-bold text-sm text-white uppercase tracking-wider" id="hud-track-title">BIRTHDAY ADVENTURE</div>
+        </div>
+      </div>
+
+      <!-- Center: Track Distance Progress Bar -->
+      <div class="glass-panel px-4 py-2 rounded-2xl flex-1 max-w-md mx-auto min-w-[200px]">
+        <div class="flex justify-between items-center text-[10px] font-orbitron tracking-wider mb-1">
+          <span class="text-slate-300">START</span>
+          <span id="hud-progress-label" class="text-amber-300 font-bold">0% TO DESTINATION</span>
+          <span id="hud-finish-icon" class="text-rose-400">🎂 FINISH</span>
+        </div>
+        <div class="h-2 rounded-full bg-white/10 overflow-hidden relative">
+          <div id="hud-progress-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-rose-500 to-amber-300 transition-all duration-100" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Right: Auto-Drive Toggle, Camera Toggle, Mute -->
+      <div class="flex items-center gap-2">
+        <button id="btn-autodrive" onclick="toggleAutoDrive()" class="glass-panel px-3.5 py-2 rounded-xl font-orbitron font-bold text-[11px] sm:text-xs tracking-wider uppercase border border-white/15 text-slate-200 hover:border-cyan-400 transition flex items-center gap-2">
+          <span id="autodrive-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="autodrive-text">AUTO-DRIVE: OFF</span>
+        </button>
+
+        <button onclick="cycleCameraMode()" title="Switch Camera View" class="glass-panel p-2 rounded-xl text-slate-200 hover:text-cyan-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </button>
+
+        <button onclick="toggleMute()" title="Mute / Unmute" class="glass-panel p-2 rounded-xl text-slate-200 hover:text-rose-400 transition">
+          <svg id="hud-sound-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Cinematic Banner (appears during downhill birthday approach) -->
+    <div id="downhill-banner" class="mx-auto text-center pointer-events-none opacity-0 transition-all duration-700 transform translate-y-4">
+      <div class="glass-panel px-6 py-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-rose-500/20 via-amber-400/20 to-rose-500/20">
+        <div class="text-xs font-orbitron tracking-widest text-amber-300 uppercase">✨ Scenic Hilltop Overlook Ahead ✨</div>
+        <div class="font-playfair italic text-lg sm:text-2xl text-white mt-0.5">A Special Surprise Awaits You Below...</div>
+      </div>
+    </div>
+
+    <!-- Bottom Driving Controls & Digital Speedometer Cluster -->
+    <div class="flex items-end justify-between gap-3 pointer-events-none">
+
+      <!-- Left Touch/Mouse Steering Pad (LEFT / RIGHT) -->
+      <div class="flex items-center gap-2.5 pointer-events-auto">
+        <button id="ctrl-left" class="drive-pad-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span class="text-[10px] font-orbitron font-bold tracking-wider mt-0.5">LEFT</span>
+        </button>
+        <button id="ctrl-right" class="drive-pad-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          <span class="text-[10px] font-orbitron font-bold tracking-wider mt-0.5">RIGHT</span>
+        </button>
+      </div>
+
+      <!-- Center Digital Speedometer & Nitro Gauge -->
+      <div class="glass-panel px-5 py-3 rounded-2xl flex flex-col items-center min-w-[155px] sm:min-w-[200px] border-t-2 border-rose-500/60">
+        <div class="flex items-baseline gap-1.5">
+          <span id="hud-speed" class="font-orbitron font-black text-3xl sm:text-4xl text-white tracking-tight">0</span>
+          <span class="font-rajdhani font-bold text-xs text-slate-400 uppercase">KM/H</span>
+        </div>
+        <div class="flex items-center gap-3 w-full mt-1.5">
+          <span id="hud-gear" class="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-500/40 font-orbitron font-bold text-[11px] text-rose-300">N</span>
+          <div class="flex-1">
+            <div class="flex justify-between text-[9px] font-orbitron text-cyan-300 mb-0.5">
+              <span>NITRO</span>
+              <span id="hud-nitro-pct">100%</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div id="hud-nitro-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Touch/Mouse Pedals (BOOST / BRAKE / GAS) -->
+      <div class="flex items-end gap-2 sm:gap-2.5 pointer-events-auto">
+        <button id="ctrl-boost" class="drive-pad-btn boost-btn w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-cyan-300">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="text-[9px] font-orbitron font-bold tracking-wider mt-1">BOOST</span>
+        </button>
+
+        <button id="ctrl-brake" class="drive-pad-btn w-15 h-16 sm:w-18 sm:h-20 px-2.5 rounded-2xl flex flex-col items-center justify-center text-rose-300">
+          <span class="font-orbitron font-extrabold text-xs sm:text-sm">BRAKE</span>
+          <span class="text-[9px] font-rajdhani uppercase text-slate-400 mt-0.5">DOWN / REV</span>
+        </button>
+
+        <button id="ctrl-gas" class="drive-pad-btn w-16 h-20 sm:w-20 sm:h-24 rounded-2xl flex flex-col items-center justify-center text-emerald-300 border-emerald-400/40">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+          <span class="font-orbitron font-extrabold text-xs sm:text-sm mt-0.5">GAS</span>
+          <span class="text-[9px] font-rajdhani uppercase text-slate-400">UP</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. BIRTHDAY FINALE LETTER OVERLAY (EXACT MESSAGE + TYPEWRITER)        -->
+  <!-- ===================================================================== -->
+  <div id="birthday-overlay" class="fixed inset-0 z-40 hidden items-center justify-center p-4 sm:p-6 bg-black/45 backdrop-blur-[3px] transition-opacity duration-1000 opacity-0">
+    <div class="birthday-card w-full max-w-2xl rounded-3xl p-6 sm:p-9 relative overflow-hidden max-h-[90vh] flex flex-col">
+
+      <!-- Decorative Top Glowing Ribbon -->
+      <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-amber-200/20">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl animate-float">🎂</span>
+          <div>
+            <div class="text-[10px] font-orbitron uppercase tracking-[0.25em] text-amber-300">A Special Birthday Letter For You</div>
+            <div class="font-playfair italic text-sm text-rose-200">With all my love, always &amp; forever</div>
+          </div>
+        </div>
+        <button id="btn-skip-typing" onclick="finishTypewriterImmediately()" class="text-[11px] font-rajdhani uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 transition">
+          Show Full Letter
+        </button>
+      </div>
+
+      <!-- Typewriter Message Container -->
+      <div class="flex-1 overflow-y-auto pr-1 my-1">
+        <div id="birthday-message-text" class="font-playfair text-base sm:text-lg leading-relaxed text-amber-50/95 whitespace-pre-line glow-gold-text cursor-blink"></div>
+      </div>
+
+      <!-- Action Buttons (PLAY AGAIN & RETURN TO GARAGE) -->
+      <div id="birthday-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-5 mt-4 border-t border-amber-200/20 opacity-0 transition-opacity duration-700 pointer-events-none">
+        <button onclick="playAgain()" class="btn-race-glow py-3.5 px-5 rounded-2xl font-orbitron font-bold text-xs sm:text-sm tracking-wider uppercase text-white flex items-center justify-center gap-2 shadow-xl">
+          <span>🔄</span> PLAY AGAIN
+        </button>
+        <button onclick="returnToGarage()" class="glass-card py-3.5 px-5 rounded-2xl font-orbitron font-bold text-xs sm:text-sm tracking-wider uppercase text-amber-200 hover:text-white border border-amber-300/30 flex items-center justify-center gap-2">
+          <span>🏎️</span> RETURN TO GARAGE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE: 3D SHOWROOM, CUSTOMIZER, RACING & BIRTHDAY FINALE  -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. EXACT BIRTHDAY MESSAGE CONSTANT
+    // =========================================================================
+    const EXACT_BIRTHDAY_MESSAGE = `HAPPY BIRTHDAY, HUNNY! ❤️
+
+Almost one year na tayo, and I can't wait to make more memories with you, go on more dates, and experience many more moments together. I'm truly thankful to God that our paths crossed and that I got to meet someone like you along my journey. Thank you for letting me experience a different kind of love, one that I get to learn and grow from with you.
+
+I pray that God continues to guide you in every path you take, blesses you with countless opportunities, and helps you achieve all your dreams. I hope you become the successful man you've always wanted to be, and I'll always wish for the best things in life for you.
+
+I hope you enjoy your special day because you deserve all the happiness in the world. Here's to more birthdays, dates, adventures, and memories together. I love you so much! ❤️`;
+
+    // =========================================================================
+    // 2. DATA DEFINITIONS: CARS & RACE TRACKS
+    // =========================================================================
+    const CARS_DATA = [
+      {
+        id: 'mustang',
+        name: 'FORD MUSTANG GT',
+        category: 'AMERICAN MUSCLE',
+        badge: '5.0L V8 COYOTE',
+        desc: 'Iconic American V8 muscle tuned for roaring straight-line acceleration, wide stance stability, and aggressive aero.',
+        topSpeed: 318,
+        accel: 8.6,
+        handling: 8.2,
+        nitro: 9.0,
+        defaultColor: '#e11d48',
+        bodyStyle: 'muscle'
+      },
+      {
+        id: 'gtr',
+        name: 'NISSAN GT-R R35',
+        category: 'JDM SUPERCAR',
+        badge: 'TWIN-TURBO AWD',
+        desc: 'Legendary all-wheel-drive Godzilla precision with razor-sharp cornering grip and explosive twin-turbo boost.',
+        topSpeed: 332,
+        accel: 9.3,
+        handling: 9.1,
+        nitro: 9.2,
+        defaultColor: '#0284c7',
+        bodyStyle: 'jdm'
+      },
+      {
+        id: 'porsche',
+        name: 'PORSCHE 911 GT3',
+        category: 'TRACK PRECISION',
+        badge: 'FLAT-6 9000 RPM',
+        desc: 'Aerodynamic German engineering with balanced rear-engine traction and effortless high-speed corner control.',
+        topSpeed: 326,
+        accel: 9.0,
+        handling: 9.6,
+        nitro: 8.8,
+        defaultColor: '#f8fafc',
+        bodyStyle: 'porsche'
+      },
+      {
+        id: 'lamborghini',
+        name: 'LAMBORGHINI AVENTADOR',
+        category: 'V12 HYPERCAR',
+        badge: '6.5L V12 EXOTIC',
+        desc: 'Razor-edged Italian V12 masterpiece built for breathtaking top velocity and dramatic presence.',
+        topSpeed: 350,
+        accel: 9.7,
+        handling: 9.3,
+        nitro: 9.8,
+        defaultColor: '#eab308',
+        bodyStyle: 'hypercar'
+      },
+      {
+        id: 'camaro',
+        name: "CLASSIC '69 CAMARO SS",
+        category: 'CLASSIC MUSCLE',
+        badge: 'BIG-BLOCK HERITAGE',
+        desc: 'Timeless vintage muscle styling modernized with track suspension, chrome trim, and deep V8 thunder.',
+        topSpeed: 305,
+        accel: 8.4,
+        handling: 7.9,
+        nitro: 8.9,
+        defaultColor: '#111827',
+        bodyStyle: 'classic'
+      }
+    ];
+
+    const TRACKS_DATA = [
+      {
+        id: 'birthday',
+        name: '🎂 BIRTHDAY ADVENTURE',
+        tag: 'SPECIAL SURPRISE FINALE',
+        featured: true,
+        desc: 'Scenic golden-sunset hills, wildflowers, floating balloons, and a dramatic downhill drive to a giant birthday cake!',
+        length: 1450,
+        skyTop: 0x2b1055,
+        skyBottom: 0xff758f,
+        fogColor: 0xff9a8b,
+        roadColor: 0x282436,
+        groundColor: 0x2d5a3c
+      },
+      {
+        id: 'mountain',
+        name: '🏔️ MOUNTAIN ROAD',
+        tag: 'SCENIC ALPINE PASS',
+        featured: false,
+        desc: 'Winding alpine highway flanked by towering pine peaks, guardrails, and crisp mountain air.',
+        length: 1400,
+        skyTop: 0x1e3a8a,
+        skyBottom: 0x93c5fd,
+        fogColor: 0xbae6fd,
+        roadColor: 0x1f2937,
+        groundColor: 0x1e4620
+      },
+      {
+        id: 'sunset',
+        name: '🌅 SUNSET HIGHWAY',
+        tag: 'GOLDEN HOUR COAST',
+        featured: false,
+        desc: 'Long sweeping coastal expressway bathed in warm amber sunlight and ocean horizon reflections.',
+        length: 1400,
+        skyTop: 0x4c1d95,
+        skyBottom: 0xfb923c,
+        fogColor: 0xfdba74,
+        roadColor: 0x27272a,
+        groundColor: 0x78350f
+      },
+      {
+        id: 'city',
+        name: '🌃 CITY RACING',
+        tag: 'NEON METROPOLIS',
+        featured: false,
+        desc: 'Midnight downtown circuit illuminated by glowing skyscrapers, streetlamps, and vibrant neon signs.',
+        length: 1400,
+        skyTop: 0x050814,
+        skyBottom: 0x1e1b4b,
+        fogColor: 0x0f172a,
+        roadColor: 0x111827,
+        groundColor: 0x090d16
+      },
+      {
+        id: 'dreamland',
+        name: '✨ DREAMLAND TRACK',
+        tag: 'STARLIGHT FANTASY',
+        featured: false,
+        desc: 'Surreal twilight highway surrounded by glowing pastel blossoms, floating clouds, and twinkling starlight.',
+        length: 1400,
+        skyTop: 0x1e1b4b,
+        skyBottom: 0xf472b6,
+        fogColor: 0xe879f9,
+        roadColor: 0x2e1065,
+        groundColor: 0x4c1d95
+      }
+    ];
+
+    // =========================================================================
+    // 3. GLOBAL APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'garage', // 'garage' | 'racing' | 'finale'
+      selectedCarIndex: 0,
+      selectedTrackId: 'birthday',
+      turntable: true,
+      cameraMode: 0, // 0: Chase, 1: Hood, 2: Far Cinematic
+      autoDrive: false,
+      custom: {
+        color: '#e11d48',
+        colorName: 'Crimson Red',
+        finish: 'metallic',
+        saturation: 100,
+        reflection: 85,
+        decal: 'stripes',
+        spoiler: 'gt',
+        rim: 'silver',
+        neon: '#ff2e63'
+      },
+      garageCamera: {
+        theta: 0.68,
+        phi: 1.24,
+        radius: 6.4,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0
+      },
+      race: {
+        progressZ: 0,
+        xOffset: 0,
+        speed: 0, // units/sec
+        steerAngle: 0,
+        nitro: 100,
+        isBoosting: false,
+        wheelRotation: 0,
+        finaleTriggered: false,
+        finaleTimer: 0,
+        timeScale: 1.0
+      },
+      controls: {
+        gas: false,
+        brake: false,
+        left: false,
+        right: false,
+        boost: false
+      },
+      audio: {
+        muted: false,
+        masterVolume: 0.8,
+        sfxEnabled: true,
+        musicEnabled: true
+      }
+    };
+
+    // Load saved customization if present
+    try {
+      const saved = localStorage.getItem('apex_birthday_custom_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(state.custom, parsed);
+      }
+    } catch (e) {}
+
+    // =========================================================================
+    // 4. PROCEDURAL WEB AUDIO API SOUND ENGINE (ZERO EXTERNAL MP3 DEPENDENCIES)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.engineOsc1 = null;
+        this.engineOsc2 = null;
+        this.engineGain = null;
+        this.nitroGain = null;
+        this.musicTimer = null;
+        this.musicMode = 'none'; // 'garage' | 'race' | 'birthday'
+        this.noteIndex = 0;
+        this.initialized = false;
+      }
+
+      init() {
+        if (this.initialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = state.audio.muted ? 0 : state.audio.masterVolume;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Continuous Dual-Oscillator Engine Synth
+        this.engineOsc1 = this.ctx.createOscillator();
+        this.engineOsc2 = this.ctx.createOscillator();
+        const engineFilter = this.ctx.createBiquadFilter();
+        this.engineGain = this.ctx.createGain();
+
+        this.engineOsc1.type = 'sawtooth';
+        this.engineOsc2.type = 'triangle';
+        this.engineOsc1.frequency.value = 55;
+        this.engineOsc2.frequency.value = 110;
+
+        engineFilter.type = 'lowpass';
+        engineFilter.frequency.value = 260;
+
+        this.engineGain.gain.value = 0.0;
+
+        this.engineOsc1.connect(engineFilter);
+        this.engineOsc2.connect(engineFilter);
+        engineFilter.connect(this.engineGain);
+        this.engineGain.connect(this.masterGain);
+
+        this.engineOsc1.start();
+        this.engineOsc2.start();
+
+        // Nitro Noise Generator
+        const bufferSize = this.ctx.sampleRate * 2;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const nitroFilter = this.ctx.createBiquadFilter();
+        nitroFilter.type = 'bandpass';
+        nitroFilter.frequency.value = 900;
+
+        this.nitroGain = this.ctx.createGain();
+        this.nitroGain.gain.value = 0;
+
+        whiteNoise.connect(nitroFilter);
+        nitroFilter.connect(this.nitroGain);
+        this.nitroGain.connect(this.masterGain);
+        whiteNoise.start();
+
+        this.initialized = true;
+        this.setMusicMode('garage');
+      }
+
+      resume() {
+        if (!this.initialized) this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      updateVolume() {
+        if (!this.initialized) return;
+        this.masterGain.gain.setTargetAtTime(
+          state.audio.muted ? 0 : state.audio.masterVolume,
+          this.ctx.currentTime,
+          0.05
+        );
+      }
+
+      playClick(pitch = 620) {
+        this.resume();
+        if (!this.initialized || !state.audio.sfxEnabled || state.audio.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.45, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playFireworkPop() {
+        if (!this.initialized || !state.audio.sfxEnabled || state.audio.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(180 + Math.random() * 180, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      updateEngine(speedRatio, isBoosting, active) {
+        if (!this.initialized) return;
+        const now = this.ctx.currentTime;
+        if (!active || !state.audio.sfxEnabled || state.audio.muted) {
+          this.engineGain.gain.setTargetAtTime(0, now, 0.1);
+          this.nitroGain.gain.setTargetAtTime(0, now, 0.1);
+          return;
+        }
+        const baseFreq = 48 + speedRatio * 145 + (isBoosting ? 35 : 0);
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.06);
+        this.engineGain.gain.setTargetAtTime(0.08 + speedRatio * 0.09, now, 0.08);
+        this.nitroGain.gain.setTargetAtTime(isBoosting ? 0.14 : 0, now, 0.08);
+      }
+
+      setMusicMode(mode) {
+        if (this.musicMode === mode) return;
+        this.musicMode = mode;
+        this.noteIndex = 0;
+        if (this.musicTimer) {
+          clearInterval(this.musicTimer);
+          this.musicTimer = null;
+        }
+        if (!this.initialized) return;
+
+        // Synth note scheduler
+        const intervalMs = mode === 'race' ? 220 : mode === 'birthday' ? 420 : 520;
+        this.musicTimer = setInterval(() => {
+          if (!state.audio.musicEnabled || state.audio.muted || !this.ctx || this.ctx.state !== 'running') return;
+          this.playMusicStep();
+        }, intervalMs);
+      }
+
+      playMusicStep() {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        if (this.musicMode === 'garage') {
+          // Chill ambient showroom chords
+          const notes = [220, 261.63, 329.63, 392.00, 329.63, 261.63, 196.00, 246.94];
+          const freq = notes[this.noteIndex % notes.length];
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        } else if (this.musicMode === 'race') {
+          // Energetic synthwave driving bassline
+          const bass = [110, 110, 146.83, 146.83, 164.81, 164.81, 130.81, 146.83];
+          const freq = bass[this.noteIndex % bass.length];
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (this.musicMode === 'birthday') {
+          // Warm Music-Box Happy Birthday Melody!
+          // G4 G4 A4 G4 C5 B4 | G4 G4 A4 G4 D5 C5 | G4 G4 G5 E5 C5 B4 A4 | F5 F5 E5 C5 D5 C5
+          const melody = [
+            392.00, 392.00, 440.00, 392.00, 523.25, 493.88, 0,
+            392.00, 392.00, 440.00, 392.00, 587.33, 523.25, 0,
+            392.00, 392.00, 783.99, 659.25, 523.25, 493.88, 440.00, 0,
+            698.46, 698.46, 659.25, 523.25, 587.33, 523.25, 0, 0
+          ];
+          const freq = melody[this.noteIndex % melody.length];
+          if (freq > 0) {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.68);
+          }
+        }
+        this.noteIndex++;
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 5. THREE.JS SCENE SETUP (SHOWROOM GARAGE + DYNAMIC RACE WORLDS)
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 600);
+
+    // Groups for clean switching between Showroom Garage and Active Race Track
+    const garageGroup = new THREE.Group();
+    const trackGroup = new THREE.Group();
+    const fireworksGroup = new THREE.Group();
+    scene.add(garageGroup);
+    scene.add(trackGroup);
+    scene.add(fireworksGroup);
+    trackGroup.visible = false;
+
+    // Generate Procedural Environment Reflection CubeMap for Realistic Car Gloss/Reflections
+    function createStudioEnvMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0c1222);
+
+      // Overhead softbox light strips for realistic car body reflections
+      const stripGeo = new THREE.PlaneGeometry(18, 2.2);
+      const stripMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+      const stripMat2 = new THREE.MeshBasicMaterial({ color: 0xff6b9d, side: THREE.DoubleSide });
+      const stripMat3 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide });
+
+      const s1 = new THREE.Mesh(stripGeo, stripMat1);
+      s1.position.set(0, 10, 0);
+      s1.rotation.x = Math.PI / 2;
+      envScene.add(s1);
+
+      const s2 = new THREE.Mesh(stripGeo, stripMat2);
+      s2.position.set(-10, 5, 4);
+      s2.rotation.y = Math.PI / 2;
+      envScene.add(s2);
+
+      const s3 = new THREE.Mesh(stripGeo, stripMat3);
+      s3.position.set(10, 5, -4);
+      s3.rotation.y = -Math.PI / 2;
+      envScene.add(s3);
+
+      const renderTarget = pmrem.fromScene(envScene);
+      pmrem.dispose();
+      return renderTarget.texture;
+    }
+
+    const studioEnvMap = createStudioEnvMap();
+    scene.environment = studioEnvMap;
+
+    // =========================================================================
+    // 6. BUILD REALISTIC LUXURY GARAGE SHOWROOM
+    // =========================================================================
+    function buildGarageEnvironment() {
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.75);
+      garageGroup.add(hemi);
+
+      const keySpot = new THREE.SpotLight(0xffffff, 2.4, 40, Math.PI / 4, 0.45, 1);
+      keySpot.position.set(6, 11, 7);
+      keySpot.castShadow = true;
+      keySpot.shadow.mapSize.width = 1024;
+      keySpot.shadow.mapSize.height = 1024;
+      garageGroup.add(keySpot);
+
+      const rimLightPink = new THREE.PointLight(0xff2e63, 1.8, 22);
+      rimLightPink.position.set(-7, 3.5, -5);
+      garageGroup.add(rimLightPink);
+
+      const rimLightCyan = new THREE.PointLight(0x08d9d6, 1.6, 22);
+      rimLightCyan.position.set(7, 3.5, -5);
+      garageGroup.add(rimLightCyan);
+
+      // Polished Reflective Dark Showroom Floor
+      const floorGeo = new THREE.CircleGeometry(28, 64);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0f19,
+        metalness: 0.78,
+        roughness: 0.18
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      garageGroup.add(floor);
+
+      // Subtle architectural floor grid
+      const grid = new THREE.GridHelper(36, 36, 0x1e293b, 0x111827);
+      grid.position.y = 0.005;
+      garageGroup.add(grid);
+
+      // Illuminated Showroom Turntable Ring
+      const ringGeo = new THREE.RingGeometry(2.65, 2.78, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2e63, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.01;
+      garageGroup.add(ring);
+
+      const innerDiscGeo = new THREE.CircleGeometry(2.65, 64);
+      const innerDiscMat = new THREE.MeshStandardMaterial({
+        color: 0x111827,
+        metalness: 0.88,
+        roughness: 0.14
+      });
+      const innerDisc = new THREE.Mesh(innerDiscGeo, innerDiscMat);
+      innerDisc.rotation.x = -Math.PI / 2;
+      innerDisc.position.y = 0.008;
+      innerDisc.receiveShadow = true;
+      garageGroup.add(innerDisc);
+
+      // Architectural Showroom Pillars & Glowing Panoramic Windows
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x161d2e, metalness: 0.6, roughness: 0.35 });
+      const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const neonStripMat = new THREE.MeshBasicMaterial({ color: 0x08d9d6 });
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const radius = 14.5;
+        const px = Math.cos(angle) * radius;
+        const pz = Math.sin(angle) * radius;
+
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 8.5, 0.9), pillarMat);
+        pillar.position.set(px, 4.25, pz);
+        pillar.lookAt(0, 4.25, 0);
+        garageGroup.add(pillar);
+
+        // Vertical LED accent bar on each pillar
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.08, 6.5, 0.12), neonStripMat);
+        led.position.set(px * 0.96, 4.0, pz * 0.96);
+        led.lookAt(0, 4.0, 0);
+        garageGroup.add(led);
+
+        // Showroom Glass Window Frame between pillars
+        const nextAngle = ((i + 1) / 8) * Math.PI * 2;
+        const midAngle = (angle + nextAngle) / 2;
+        const wx = Math.cos(midAngle) * (radius + 0.3);
+        const wz = Math.sin(midAngle) * (radius + 0.3);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 5.2), windowGlowMat);
+        win.position.set(wx, 4.2, wz);
+        win.lookAt(0, 4.2, 0);
+        garageGroup.add(win);
+      }
+
+      // Overhead Ceiling Light Boxes
+      for (let z = -6; z <= 6; z += 6) {
+        const lightPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(5.5, 0.12, 1.1),
+          new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+        );
+        lightPanel.position.set(0, 7.8, z);
+        garageGroup.add(lightPanel);
+      }
+    }
+
+    buildGarageEnvironment();
+
+    // =========================================================================
+    // 7. PROCEDURAL 3D VEHICLE BUILDER & LIVERY TEXTURE GENERATOR
+    // =========================================================================
+    const carRoot = new THREE.Group();
+    scene.add(carRoot);
+
+    let carBodyMaterials = [];
+    let carRimMaterials = [];
+    let carWheels = [];
+    let frontWheelPivots = [];
+    let carSpoilerGroup = new THREE.Group();
+    let carNeonLight = null;
+    let carNeonPlane = null;
+    let nitroFlameLeft = null;
+    let nitroFlameRight = null;
+
+    // Generate high-res procedural CanvasTexture for Racing Stripes / Decals / Birthday Livery
+    function generateLiveryTexture(baseHex, decalType, saturationPct) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 1024;
+      const ctx = c.getContext('2d');
+
+      // Apply saturation shift to base color
+      const baseColor = new THREE.Color(baseHex);
+      const hsl = {};
+      baseColor.getHSL(hsl);
+      hsl.s = Math.min(1, Math.max(0, hsl.s * (saturationPct / 100)));
+      baseColor.setHSL(hsl.h, hsl.s, hsl.l);
+
+      ctx.fillStyle = '#' + baseColor.getHexString();
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      if (decalType === 'stripes') {
+        // Dual Racing Stripes
+        ctx.fillStyle = hsl.l > 0.65 ? '#111827' : '#ffffff';
+        ctx.fillRect(435, 0, 56, 1024);
+        ctx.fillRect(533, 0, 56, 1024);
+        // Thin accent pin-stripes
+        ctx.fillStyle = '#ff2e63';
+        ctx.fillRect(420, 0, 8, 1024);
+        ctx.fillRect(596, 0, 8, 1024);
+      } else if (decalType === 'velocity') {
+        // GT Motorsport Diagonal Bands & Number
+        ctx.fillStyle = '#08d9d6';
+        ctx.beginPath();
+        ctx.moveTo(0, 300);
+        ctx.lineTo(1024, 150);
+        ctx.lineTo(1024, 240);
+        ctx.lineTo(0, 390);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 90px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GT-01', 512, 540);
+      } else if (decalType === 'birthday') {
+        // Special Birthday Edition Golden & Rose Hearts Livery
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(455, 0, 38, 1024);
+        ctx.fillRect(531, 0, 38, 1024);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 54px Playfair Display, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('❤ HUNNY EDITION ❤', 512, 480);
+        ctx.font = 'bold 42px Orbitron, sans-serif';
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('HAPPY BIRTHDAY', 512, 550);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function buildCarMesh(carData) {
+      // Clear previous car
+      while (carRoot.children.length > 0) {
+        carRoot.remove(carRoot.children[0]);
+      }
+      carBodyMaterials = [];
+      carRimMaterials = [];
+      carWheels = [];
+      frontWheelPivots = [];
+
+      const style = carData.bodyStyle;
+
+      // Proportions tailored to each iconic car model
+      const specs = {
+        muscle:   { width: 2.04, length: 4.65, noseH: 0.62, cabinH: 1.28, cabinBack: -0.25, hoodLen: 1.55 },
+        jdm:      { width: 2.02, length: 4.58, noseH: 0.56, cabinH: 1.26, cabinBack: -0.10, hoodLen: 1.38 },
+        porsche:  { width: 1.98, length: 4.45, noseH: 0.50, cabinH: 1.22, cabinBack: -0.20, hoodLen: 1.32 },
+        hypercar: { width: 2.16, length: 4.72, noseH: 0.44, cabinH: 1.12, cabinBack:  0.15, hoodLen: 1.25 },
+        classic:  { width: 2.00, length: 4.70, noseH: 0.64, cabinH: 1.30, cabinBack: -0.22, hoodLen: 1.62 }
+      }[style] || { width: 2.04, length: 4.6, noseH: 0.56, cabinH: 1.25, cabinBack: -0.15, hoodLen: 1.4 };
+
+      // Main Sculpted Body Material (MeshPhysicalMaterial for realistic clearcoat & reflections)
+      const liveryTex = generateLiveryTexture(state.custom.color, state.custom.decal, state.custom.saturation);
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        map: liveryTex,
+        color: 0xffffff,
+        metalness: state.custom.finish === 'metallic' ? 0.72 : state.custom.finish === 'glossy' ? 0.25 : 0.15,
+        roughness: state.custom.finish === 'matte' ? 0.68 : 0.18,
+        clearcoat: state.custom.finish === 'matte' ? 0.05 : state.custom.reflection / 100,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 1.25
+      });
+      carBodyMaterials.push(bodyMat);
+
+      const carbonMat = new THREE.MeshStandardMaterial({
+        color: 0x161922,
+        metalness: 0.5,
+        roughness: 0.35
+      });
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x090d16,
+        metalness: 0.1,
+        roughness: 0.08,
+        transmission: 0.35,
+        transparent: true,
+        opacity: 0.88,
+        clearcoat: 1.0
+      });
+
+      // 1. Lower Chassis & Side Skirts
+      const lowerBody = new THREE.Mesh(
+        new THREE.BoxGeometry(specs.width, 0.46, specs.length),
+        bodyMat
+      );
+      lowerBody.position.set(0, 0.54, 0);
+      lowerBody.castShadow = true;
+      lowerBody.receiveShadow = true;
+      carRoot.add(lowerBody);
+
+      // Front Carbon Splitter & Rear Diffuser
+      const splitter = new THREE.Mesh(
+        new THREE.BoxGeometry(specs.width + 0.08, 0.08, 0.45),
+        carbonMat
+      );
+      splitter.position.set(0, 0.33, specs.length / 2 - 0.12);
+      carRoot.add(splitter);
+
+      const diffuser = new THREE.Mesh(
+        new THREE.BoxGeometry(specs.width - 0.1, 0.16, 0.35),
+        carbonMat
+      );
+      diffuser.position.set(0, 0.36, -specs.length / 2 + 0.1);
+      carRoot.add(diffuser);
+
+      // 2. Sculpted Hood & Rear Deck
+      const hood = new THREE.Mesh(
+        new THREE.BoxGeometry(specs.width - 0.12, 0.18, specs.hoodLen),
+        bodyMat
+      );
+      hood.position.set(0, 0.78, specs.length / 2 - specs.hoodLen / 2 - 0.12);
+      hood.rotation.x = style === 'hypercar' ? 0.09 : 0.04;
+      hood.castShadow = true;
+      carRoot.add(hood);
+
+      // Muscle Hood Scoop (for Mustang & Classic Camaro)
+      if (style === 'muscle' || style === 'classic') {
+        const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.11, 0.85), carbonMat);
+        scoop.position.set(0, 0.90, specs.length / 2 - specs.hoodLen / 2 - 0.1);
+        carRoot.add(scoop);
+      }
+
+      // 3. Aerodynamic Cabin Greenhouse (Tapered Trapezoid Prism)
+      const cabinShape = new THREE.Shape();
+      const cw = specs.width * 0.42;
+      cabinShape.moveTo(-cw, 0);
+      cabinShape.lineTo(cw, 0);
+      cabinShape.lineTo(cw * 0.78, specs.cabinH - 0.76);
+      cabinShape.lineTo(-cw * 0.78, specs.cabinH - 0.76);
+      cabinShape.closePath();
+
+      const cabinLen = specs.length * 0.46;
+      const extrudeSettings = {
+        steps: 1,
+        depth: cabinLen,
+        bevelEnabled: true,
+        bevelThickness: 0.14,
+        bevelSize: 0.1,
+        bevelSegments: 3
+      };
+      const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, extrudeSettings);
+      cabinGeo.center();
+      const cabinMesh = new THREE.Mesh(cabinGeo, glassMat);
+      cabinMesh.position.set(0, 0.98, specs.cabinBack);
+      cabinMesh.castShadow = true;
+      carRoot.add(cabinMesh);
+
+      // Painted Roof Panel on top of Cabin
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(specs.width * 0.66, 0.07, cabinLen * 0.78),
+        bodyMat
+      );
+      roof.position.set(0, specs.cabinH + 0.01, specs.cabinBack - 0.05);
+      carRoot.add(roof);
+
+      // 4. Side Mirrors
+      [-1, 1].forEach(side => {
+        const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 0.14), carbonMat);
+        mirror.position.set(side * (specs.width / 2 + 0.08), 0.86, 0.45);
+        carRoot.add(mirror);
+      });
+
+      // 5. LED Headlights & Taillights
+      const headLightMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+      const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
+
+      [-1, 1].forEach(side => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.10, 0.08), headLightMat);
+        hl.position.set(side * (specs.width * 0.32), 0.64, specs.length / 2 + 0.01);
+        carRoot.add(hl);
+
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.11, 0.08), tailLightMat);
+        tl.position.set(side * (specs.width * 0.30), 0.68, -specs.length / 2 - 0.01);
+        carRoot.add(tl);
+      });
+
+      // Rear LED light bar for modern supercars
+      if (style === 'porsche' || style === 'hypercar') {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(specs.width * 0.75, 0.05, 0.07), tailLightMat);
+        bar.position.set(0, 0.68, -specs.length / 2 - 0.01);
+        carRoot.add(bar);
+      }
+
+      // 6. Dual Exhaust Pipes + Nitro Boost Flame Cones
+      const exhaustMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.9, roughness: 0.2 });
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0x08d9d6, transparent: true, opacity: 0.0 });
+
+      [-0.48, 0.48].forEach((exX, idx) => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16), exhaustMat);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(exX, 0.36, -specs.length / 2 - 0.05);
+        carRoot.add(pipe);
+
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.85, 12), flameMat.clone());
+        flame.rotation.x = -Math.PI / 2;
+        flame.position.set(exX, 0.36, -specs.length / 2 - 0.55);
+        carRoot.add(flame);
+        if (idx === 0) nitroFlameLeft = flame;
+        else nitroFlameRight = flame;
+      });
+
+      // 7. Rear Spoiler Group
+      carSpoilerGroup = new THREE.Group();
+      carSpoilerGroup.position.set(0, 0.84, -specs.length / 2 + 0.24);
+      carRoot.add(carSpoilerGroup);
+      updateSpoilerMesh(specs.width, bodyMat, carbonMat);
+
+      // 8. Four Detailed Wheels with Brake Calipers & Custom Rims
+      const wheelPositions = [
+        { x: -specs.width / 2 - 0.02, z:  specs.length * 0.31, front: true },
+        { x:  specs.width / 2 + 0.02, z:  specs.length * 0.31, front: true },
+        { x: -specs.width / 2 - 0.02, z: -specs.length * 0.31, front: false },
+        { x:  specs.width / 2 + 0.02, z: -specs.length * 0.31, front: false }
+      ];
+
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.82, metalness: 0.1 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 });
+      carRimMaterials.push(rimMat);
+
+      wheelPositions.forEach(wp => {
+        const pivot = new THREE.Group();
+        pivot.position.set(wp.x, 0.39, wp.z);
+        carRoot.add(pivot);
+        if (wp.front) frontWheelPivots.push(pivot);
+
+        const wheelSpinGroup = new THREE.Group();
+        pivot.add(wheelSpinGroup);
+        carWheels.push(wheelSpinGroup);
+
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.30, 28), tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        wheelSpinGroup.add(tire);
+
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.31, 18), rimMat);
+        rim.rotation.z = Math.PI / 2;
+        wheelSpinGroup.add(rim);
+
+        // Spokes so wheel rotation is clearly visible!
+        for (let s = 0; s < 5; s++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.045), rimMat);
+          spoke.rotation.x = (s / 5) * Math.PI;
+          wheelSpinGroup.add(spoke);
+        }
+      });
+
+      // 9. Neon Underglow Kit (Ground glow plane + real PointLight)
+      const glowGeo = new THREE.PlaneGeometry(specs.width + 0.7, specs.length + 0.6);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xff2e63,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.DoubleSide
+      });
+      carNeonPlane = new THREE.Mesh(glowGeo, glowMat);
+      carNeonPlane.rotation.x = -Math.PI / 2;
+      carNeonPlane.position.y = 0.03;
+      carRoot.add(carNeonPlane);
+
+      carNeonLight = new THREE.PointLight(0xff2e63, 1.5, 5.5);
+      carNeonLight.position.set(0, 0.25, 0);
+      carRoot.add(carNeonLight);
+
+      applyAllCustomizations();
+    }
+
+    function updateSpoilerMesh(carWidth, bodyMat, carbonMat) {
+      while (carSpoilerGroup.children.length > 0) {
+        carSpoilerGroup.remove(carSpoilerGroup.children[0]);
+      }
+      const type = state.custom.spoiler;
+      if (type === 'none') return;
+
+      if (type === 'lip') {
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(carWidth * 0.88, 0.08, 0.20), bodyMat);
+        lip.position.set(0, 0.04, 0);
+        carSpoilerGroup.add(lip);
+      } else if (type === 'gt') {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(carWidth * 0.96, 0.05, 0.28), carbonMat);
+        blade.position.set(0, 0.28, -0.04);
+        blade.rotation.x = 0.12;
+        carSpoilerGroup.add(blade);
+
+        [-0.52, 0.52].forEach(sx => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.18), carbonMat);
+          strut.position.set(sx, 0.14, 0);
+          carSpoilerGroup.add(strut);
+        });
+      } else if (type === 'twin') {
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(carWidth * 1.02, 0.04, 0.24), carbonMat);
+        upper.position.set(0, 0.36, -0.05);
+        upper.rotation.x = 0.14;
+        carSpoilerGroup.add(upper);
+
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(carWidth * 0.92, 0.04, 0.20), bodyMat);
+        lower.position.set(0, 0.20, -0.02);
+        carSpoilerGroup.add(lower);
+
+        [-0.58, 0.58].forEach(sx => {
+          const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.34), carbonMat);
+          endplate.position.set(sx, 0.26, -0.03);
+          carSpoilerGroup.add(endplate);
+        });
+      }
+    }
+
+    function applyAllCustomizations() {
+      // Update Livery & Paint Finish
+      const tex = generateLiveryTexture(state.custom.color, state.custom.decal, state.custom.saturation);
+      carBodyMaterials.forEach(mat => {
+        if (mat.map) mat.map.dispose();
+        mat.map = tex;
+        mat.metalness = state.custom.finish === 'metallic' ? 0.75 : state.custom.finish === 'glossy' ? 0.22 : 0.12;
+        mat.roughness = state.custom.finish === 'matte' ? 0.72 : 0.16;
+        mat.clearcoat = state.custom.finish === 'matte' ? 0.04 : state.custom.reflection / 100;
+        mat.needsUpdate = true;
+      });
+
+      // Update Rims
+      const rimColors = {
+        silver: { color: 0xe2e8f0, emissive: 0x000000, metalness: 0.9 },
+        gold:   { color: 0xfbbf24, emissive: 0x221100, metalness: 0.88 },
+        black:  { color: 0x18181b, emissive: 0x000000, metalness: 0.65 },
+        neon:   { color: 0x08d9d6, emissive: 0x08d9d6, metalness: 0.5 }
+      }[state.custom.rim] || { color: 0xe2e8f0, emissive: 0x000000, metalness: 0.9 };
+
+      carRimMaterials.forEach(rm => {
+        rm.color.setHex(rimColors.color);
+        rm.emissive.setHex(rimColors.emissive);
+        rm.emissiveIntensity = state.custom.rim === 'neon' ? 0.45 : 0;
+        rm.metalness = rimColors.metalness;
+      });
+
+      // Update Neon Underglow
+      if (carNeonPlane && carNeonLight) {
+        if (state.custom.neon === 'off') {
+          carNeonPlane.visible = false;
+          carNeonLight.intensity = 0;
+        } else {
+          carNeonPlane.visible = true;
+          carNeonPlane.material.color.set(state.custom.neon);
+          carNeonLight.color.set(state.custom.neon);
+          carNeonLight.intensity = 1.6;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. BUILD PLAYABLE 3D RACE TRACKS (INCLUDING BIRTHDAY ADVENTURE FINALE)
+    // =========================================================================
+    let currentTrackConfig = TRACKS_DATA[0];
+    let birthdayCakeGroup = null;
+    let cakeCandleFlames = [];
+    let floatingBalloons = [];
+
+    // Road Elevation & Curve Math so car, road segments, and props stay 100% aligned
+    function getTrackPathX(z, trackId) {
+      if (trackId === 'birthday') {
+        // Gentle scenic S-curves leading to a straight downhill stretch at the end
+        if (z > 1100) return Math.sin(1100 * 0.008) * 14;
+        return Math.sin(z * 0.008) * 14;
+      }
+      if (trackId === 'mountain') return Math.sin(z * 0.011) * 22;
+      if (trackId === 'sunset') return Math.sin(z * 0.006) * 18;
+      if (trackId === 'city') return Math.sin(z * 0.009) * 12;
+      return Math.sin(z * 0.01) * 16;
+    }
+
+    function getTrackElevationY(z, trackId) {
+      if (trackId === 'birthday') {
+        // Climb gently up a scenic hill, then sweep dramatically downhill to the hilltop overlook!
+        if (z < 850) {
+          return Math.sin((z / 850) * Math.PI * 0.5) * 26;
+        } else if (z <= 1350) {
+          const t = (z - 850) / 500;
+          // Smooth cosine downhill slope
+          return 26 * (0.5 + 0.5 * Math.cos(t * Math.PI));
+        }
+        return 0;
+      }
+      if (trackId === 'mountain') {
+        return Math.sin(z * 0.007) * 14 + 14;
+      }
+      return 0;
+    }
+
+    function buildRaceTrackWorld(trackId) {
+      while (trackGroup.children.length > 0) {
+        trackGroup.remove(trackGroup.children[0]);
+      }
+      cakeCandleFlames = [];
+      floatingBalloons = [];
+      birthdayCakeGroup = null;
+
+      const cfg = TRACKS_DATA.find(t => t.id === trackId) || TRACKS_DATA[0];
+      currentTrackConfig = cfg;
+
+      scene.background = new THREE.Color(cfg.skyBottom);
+      scene.fog = new THREE.FogExp2(cfg.fogColor, trackId === 'city' ? 0.007 : 0.0055);
+
+      // Track Lighting
+      const ambient = new THREE.HemisphereLight(cfg.skyBottom, cfg.groundColor, 1.05);
+      trackGroup.add(ambient);
+
+      const sunLight = new THREE.DirectionalLight(trackId === 'city' ? 0x93c5fd : 0xfff1d0, 1.8);
+      sunLight.position.set(40, 80, 50);
+      trackGroup.add(sunLight);
+
+      // Glowing Sun / Moon Disc on Horizon
+      const sunDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(48, 32),
+        new THREE.MeshBasicMaterial({
+          color: trackId === 'city' ? 0xe0f2fe : trackId === 'birthday' ? 0xffd166 : 0xfde047,
+          fog: false
+        })
+      );
+      sunDisc.position.set(0, 75, cfg.length + 220);
+      sunDisc.rotation.y = Math.PI;
+      trackGroup.add(sunDisc);
+
+      // Build Segmented 3D Road Ribbon + Terrain + Guardrails
+      const segLen = 10;
+      const totalSegs = Math.ceil((cfg.length + 140) / segLen);
+      const roadWidth = 14;
+
+      const roadMat = new THREE.MeshStandardMaterial({
+        color: cfg.roadColor,
+        roughness: trackId === 'city' ? 0.25 : 0.65,
+        metalness: trackId === 'city' ? 0.45 : 0.1
+      });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const edgeMat = new THREE.MeshBasicMaterial({
+        color: trackId === 'birthday' ? 0xffd166 : trackId === 'dreamland' ? 0xf472b6 : 0xff2e63
+      });
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: cfg.groundColor,
+        roughness: 0.9
+      });
+
+      for (let i = -3; i < totalSegs; i++) {
+        const z0 = i * segLen;
+        const z1 = (i + 1) * segLen;
+        const x0 = getTrackPathX(z0, trackId);
+        const x1 = getTrackPathX(z1, trackId);
+        const y0 = getTrackElevationY(z0, trackId);
+        const y1 = getTrackElevationY(z1, trackId);
+
+        const midX = (x0 + x1) / 2;
+        const midY = (y0 + y1) / 2;
+        const midZ = (z0 + z1) / 2;
+
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dz = segLen;
+        const actualLen = Math.hypot(dx, dy, dz) + 0.25;
+
+        // Road Asphalt Segment
+        const roadSeg = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.4, actualLen), roadMat);
+        roadSeg.position.set(midX, midY - 0.2, midZ);
+        roadSeg.rotation.y = Math.atan2(dx, dz);
+        roadSeg.rotation.x = -Math.atan2(dy, dz);
+        trackGroup.add(roadSeg);
+
+        // Wide Ground Terrain Bed
+        const terrainSeg = new THREE.Mesh(new THREE.PlaneGeometry(240, actualLen + 1), groundMat);
+        terrainSeg.position.set(midX, midY - 0.28, midZ);
+        terrainSeg.rotation.x = -Math.PI / 2 - Math.atan2(dy, dz);
+        trackGroup.add(terrainSeg);
+
+        // Center Dashed Line
+        if (i % 2 === 0) {
+          const dash = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, segLen * 0.55), stripeMat);
+          dash.position.set(midX, midY + 0.02, midZ);
+          dash.rotation.y = Math.atan2(dx, dz);
+          dash.rotation.x = -Math.atan2(dy, dz);
+          trackGroup.add(dash);
+        }
+
+        // Glowing Side Borders
+        [-roadWidth / 2 + 0.25, roadWidth / 2 - 0.25].forEach(offset => {
+          const edge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, actualLen), edgeMat);
+          edge.position.set(midX + offset, midY + 0.03, midZ);
+          edge.rotation.y = Math.atan2(dx, dz);
+          edge.rotation.x = -Math.atan2(dy, dz);
+          trackGroup.add(edge);
+        });
+
+        // Roadside Scenery Props every 2 segments
+        if (i > 1 && i % 2 === 0 && z0 < cfg.length - 40) {
+          [-1, 1].forEach(side => {
+            const propX = midX + side * (roadWidth / 2 + 4.5 + Math.random() * 14);
+            const propZ = midZ;
+            const propY = midY;
+
+            if (trackId === 'birthday') {
+              // Colorful Flowers + Floating Balloons + Fairy Light Archways!
+              const flowerColors = [0xff4d8d, 0xffd166, 0x38bdf8, 0xc084fc, 0xfb7185];
+              const fColor = flowerColors[(i + (side > 0 ? 2 : 0)) % flowerColors.length];
+              const flower = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.75, 0),
+                new THREE.MeshStandardMaterial({ color: fColor, emissive: fColor, emissiveIntensity: 0.25 })
+              );
+              flower.position.set(propX, propY + 0.5, propZ);
+              trackGroup.add(flower);
+
+              // Floating Birthday Balloons along the downhill stretch!
+              if (i % 4 === 0) {
+                const balloon = new THREE.Mesh(
+                  new THREE.SphereGeometry(0.95, 16, 16),
+                  new THREE.MeshPhysicalMaterial({ color: fColor, roughness: 0.2, clearcoat: 0.9 })
+                );
+                balloon.scale.set(0.9, 1.15, 0.9);
+                const bx = midX + side * (roadWidth / 2 + 2.2);
+                const by = propY + 4.5 + Math.random() * 3;
+                balloon.position.set(bx, by, propZ);
+                trackGroup.add(balloon);
+                floatingBalloons.push({ mesh: balloon, baseY: by, phase: Math.random() * Math.PI * 2 });
+              }
+
+              // Glowing Floral Archways on the downhill approach (z between 900 and 1320)
+              if (side === 1 && z0 >= 900 && z0 <= 1320 && i % 8 === 0) {
+                const arch = new THREE.Mesh(
+                  new THREE.TorusGeometry(roadWidth * 0.56, 0.22, 12, 32, Math.PI),
+                  new THREE.MeshBasicMaterial({ color: 0xffd166 })
+                );
+                arch.position.set(midX, midY, midZ);
+                trackGroup.add(arch);
+              }
+            } else if (trackId === 'mountain') {
+              // Alpine Pine Trees & Mountain Peaks
+              const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+              trunk.position.set(propX, propY + 1, propZ);
+              const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6.5, 8), new THREE.MeshStandardMaterial({ color: 0x14532d }));
+              foliage.position.set(propX, propY + 4.8, propZ);
+              trackGroup.add(trunk, foliage);
+            } else if (trackId === 'city') {
+              // Illuminated Skyscrapers & Streetlamps
+              const h = 16 + Math.random() * 28;
+              const bldg = new THREE.Mesh(
+                new THREE.BoxGeometry(8, h, 8),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.2 })
+              );
+              bldg.position.set(midX + side * (roadWidth / 2 + 12), propY + h / 2, propZ);
+              trackGroup.add(bldg);
+
+              const neonSign = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 4, 3),
+                new THREE.MeshBasicMaterial({ color: side > 0 ? 0x08d9d6 : 0xff2e63 })
+              );
+              neonSign.position.set(midX + side * (roadWidth / 2 + 7.9), propY + 8, propZ);
+              trackGroup.add(neonSign);
+            } else if (trackId === 'sunset') {
+              // Palm-style Coastal Lights
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 7), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+              pole.position.set(midX + side * (roadWidth / 2 + 1.5), propY + 3.5, propZ);
+              const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+              lamp.position.set(midX + side * (roadWidth / 2 + 1.5), propY + 7.1, propZ);
+              trackGroup.add(pole, lamp);
+            } else if (trackId === 'dreamland') {
+              // Giant Glowing Crystal Blooms & Floating Stars
+              const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(1.8, 0),
+                new THREE.MeshBasicMaterial({ color: side > 0 ? 0x38bdf8 : 0xf472b6 })
+              );
+              crystal.position.set(propX, propY + 2.2, propZ);
+              trackGroup.add(crystal);
+            }
+          });
+        }
+      }
+
+      // =====================================================================
+      // FINISH DESTINATION: GIANT 3D BIRTHDAY CAKE & CELEBRATION PLAZA
+      // =====================================================================
+      const finishZ = cfg.length;
+      const finishX = getTrackPathX(finishZ, trackId);
+      const finishY = getTrackElevationY(finishZ, trackId);
+
+      // Grand Hilltop Celebration Plaza Platform
+      const plaza = new THREE.Mesh(
+        new THREE.CylinderGeometry(24, 26, 0.6, 48),
+        new THREE.MeshStandardMaterial({ color: 0x1e1b2e, metalness: 0.5, roughness: 0.3 })
+      );
+      plaza.position.set(finishX, finishY - 0.15, finishZ + 12);
+      trackGroup.add(plaza);
+
+      const plazaRing = new THREE.Mesh(
+        new THREE.RingGeometry(22.5, 23.8, 48),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide })
+      );
+      plazaRing.rotation.x = -Math.PI / 2;
+      plazaRing.position.set(finishX, finishY + 0.17, finishZ + 12);
+      trackGroup.add(plazaRing);
+
+      // Build Giant Multi-Tier 3D Birthday Cake right beside the car's arrival spot!
+      birthdayCakeGroup = new THREE.Group();
+      birthdayCakeGroup.position.set(finishX + 4.8, finishY + 0.15, finishZ + 10);
+      trackGroup.add(birthdayCakeGroup);
+
+      const tierColors = [0xff758f, 0xffb3c6, 0xfff0f3];
+      const tierRadii = [3.4, 2.4, 1.5];
+      const tierHeights = [1.4, 1.2, 1.0];
+      let currentY = 0;
+
+      tierRadii.forEach((rad, idx) => {
+        const h = tierHeights[idx];
+        const tierMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(rad, rad, h, 36),
+          new THREE.MeshStandardMaterial({ color: tierColors[idx], roughness: 0.35 })
+        );
+        tierMesh.position.y = currentY + h / 2;
+        birthdayCakeGroup.add(tierMesh);
+
+        // Golden Frosting Trim Ring
+        const trim = new THREE.Mesh(
+          new THREE.TorusGeometry(rad + 0.03, 0.12, 12, 36),
+          new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.7, roughness: 0.2 })
+        );
+        trim.rotation.x = Math.PI / 2;
+        trim.position.y = currentY + h;
+        birthdayCakeGroup.add(trim);
+
+        currentY += h;
+      });
+
+      // Glowing Candles & Flickering Flames on Top of Cake
+      const candleOffsets = [
+        [0, 0], [-0.7, 0.5], [0.7, 0.5], [-0.7, -0.5], [0.7, -0.5]
+      ];
+      candleOffsets.forEach(([cx, cz]) => {
+        const candle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.85, 12),
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        candle.position.set(cx, currentY + 0.42, cz);
+        birthdayCakeGroup.add(candle);
+
+        const flame = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffd166 })
+        );
+        flame.scale.set(0.8, 1.5, 0.8);
+        flame.position.set(cx, currentY + 0.98, cz);
+        birthdayCakeGroup.add(flame);
+        cakeCandleFlames.push(flame);
+      });
+
+      // Warm Birthday Spotlight illuminating the Cake & Car
+      const cakeLight = new THREE.PointLight(0xffd166, 3.2, 35);
+      cakeLight.position.set(finishX, finishY + 9, finishZ + 10);
+      trackGroup.add(cakeLight);
+    }
+
+    // =========================================================================
+    // 9. 3D FIREWORKS & CONFETTI CELEBRATION SYSTEM
+    // =========================================================================
+    let activeFireworks = [];
+
+    function spawn3DFirework(originPos) {
+      sound.playFireworkPop();
+      const colors = [0xff2e63, 0xffd166, 0x08d9d6, 0xc084fc, 0xfb7185, 0x34d399];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const count = 55;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      const velocities = [];
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = originPos.x;
+        positions[i * 3 + 1] = originPos.y;
+        positions[i * 3 + 2] = originPos.z;
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 6 + Math.random() * 12;
+        velocities.push(
+          Math.sin(phi) * Math.cos(theta) * speed,
+          Math.cos(phi) * speed,
+          Math.sin(phi) * Math.sin(theta) * speed
+        );
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color,
+        size: 0.55,
+        transparent: true,
+        opacity: 1
+      });
+      const points = new THREE.Points(geo, mat);
+      fireworksGroup.add(points);
+      activeFireworks.push({ points, velocities, life: 1.4 });
+    }
+
+    // 2D Screen Confetti Overlay for the Birthday Letter Reveal
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function startScreenConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiParticles = [];
+      const colors = ['#ff2e63', '#ffd166', '#08d9d6', '#ff758f', '#c084fc', '#ffffff'];
+      for (let i = 0; i < 140; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * -confettiCanvas.height,
+          w: 6 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vy: 1.8 + Math.random() * 3.2,
+          vx: (Math.random() - 0.5) * 1.8,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 6
+        });
+      }
+      confettiRunning = true;
+    }
+
+    function updateScreenConfetti() {
+      if (!confettiRunning) return;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y > confettiCanvas.height + 20) {
+          p.y = -15;
+          p.x = Math.random() * confettiCanvas.width;
+        }
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rot * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING, NAVIGATION & CUSTOMIZATION HANDLERS
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-3');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function switchMenuTab(tabName) {
+      sound.playClick(580);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+      });
+      const target = document.getElementById(`panel-${tabName}`);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('flex');
+      }
+    }
+
+    function renderCarList() {
+      const container = document.getElementById('car-list-container');
+      container.innerHTML = CARS_DATA.map((car, idx) => `
+        <div onclick="selectCar(${idx})" class="glass-card ${idx === state.selectedCarIndex ? 'active' : ''} p-3.5 rounded-xl cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-orbitron tracking-widest text-rose-400 uppercase">${car.category}</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-300">${car.topSpeed} KM/H</span>
+          </div>
+          <div class="font-orbitron font-bold text-sm text-white mt-0.5">${car.name}</div>
+          <p class="text-[11px] text-slate-400 mt-1 line-clamp-2">${car.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderTrackList() {
+      const container = document.getElementById('track-list-container');
+      container.innerHTML = TRACKS_DATA.map(track => `
+        <div onclick="selectTrack('${track.id}')" class="glass-card ${track.id === state.selectedTrackId ? 'active' : ''} p-3.5 rounded-xl cursor-pointer relative overflow-hidden">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-orbitron tracking-widest uppercase ${track.featured ? 'text-amber-300' : 'text-cyan-400'}">${track.tag}</span>
+            ${track.featured ? '<span class="px-2 py-0.5 text-[9px] font-orbitron font-bold rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40">RECOMMENDED</span>' : ''}
+          </div>
+          <div class="font-orbitron font-bold text-sm text-white">${track.name}</div>
+          <p class="text-[11px] text-slate-300/90 mt-1 leading-relaxed">${track.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function updateCarUIInfo() {
+      const car = CARS_DATA[state.selectedCarIndex];
+      document.getElementById('center-car-category').textContent = car.category;
+      document.getElementById('center-car-name').textContent = car.name;
+      document.getElementById('mobile-car-name').textContent = car.name;
+
+      document.getElementById('home-car-badge').textContent = car.badge;
+      document.getElementById('home-car-title').textContent = car.name;
+      document.getElementById('home-car-desc').textContent = car.desc;
+
+      document.getElementById('stat-speed-val').textContent = `${car.topSpeed} KM/H`;
+      document.getElementById('stat-speed-bar').style.width = `${Math.min(100, (car.topSpeed / 360) * 100)}%`;
+
+      document.getElementById('stat-accel-val').textContent = `${car.accel} / 10`;
+      document.getElementById('stat-accel-bar').style.width = `${car.accel * 10}%`;
+
+      document.getElementById('stat-handling-val').textContent = `${car.handling} / 10`;
+      document.getElementById('stat-handling-bar').style.width = `${car.handling * 10}%`;
+
+      document.getElementById('stat-nitro-val').textContent = `${car.nitro} / 10`;
+      document.getElementById('stat-nitro-bar').style.width = `${car.nitro * 10}%`;
+
+      const track = TRACKS_DATA.find(t => t.id === state.selectedTrackId) || TRACKS_DATA[0];
+      document.getElementById('home-track-name').textContent = track.name;
+      document.getElementById('home-track-desc').textContent = track.desc;
+      document.getElementById('mobile-track-name').textContent = `Track: ${track.name.replace(/^[^\w]+/, '')}`;
+    }
+
+    function selectCar(idx) {
+      sound.playClick(660);
+      state.selectedCarIndex = (idx + CARS_DATA.length) % CARS_DATA.length;
+      const car = CARS_DATA[state.selectedCarIndex];
+      buildCarMesh(car);
+      renderCarList();
+      updateCarUIInfo();
+    }
+
+    function cycleCar(delta) {
+      selectCar(state.selectedCarIndex + delta);
+    }
+
+    function selectTrack(trackId) {
+      sound.playClick(640);
+      state.selectedTrackId = trackId;
+      renderTrackList();
+      updateCarUIInfo();
+      const tr = TRACKS_DATA.find(t => t.id === trackId);
+      showToast(`Track Selected: ${tr.name}`);
+    }
+
+    // Customization Setters
+    function setCarColor(hex, label) {
+      sound.playClick(700);
+      state.custom.color = hex;
+      state.custom.colorName = label;
+      document.getElementById('current-color-label').textContent = hex.toUpperCase();
+      document.getElementById('custom-color-picker').value = hex;
+      applyAllCustomizations();
+    }
+
+    function setPaintFinish(finish) {
+      sound.playClick(620);
+      state.custom.finish = finish;
+      document.querySelectorAll('.finish-btn').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+      applyAllCustomizations();
+    }
+
+    function updatePaintSliders() {
+      state.custom.saturation = parseInt(document.getElementById('saturation-slider').value, 10);
+      state.custom.reflection = parseInt(document.getElementById('reflection-slider').value, 10);
+      document.getElementById('saturation-val').textContent = `${state.custom.saturation}%`;
+      document.getElementById('reflection-val').textContent = `${state.custom.reflection}%`;
+      applyAllCustomizations();
+    }
+
+    function setDecalStyle(decal) {
+      sound.playClick(650);
+      state.custom.decal = decal;
+      document.querySelectorAll('.decal-btn').forEach(b => b.classList.toggle('active', b.dataset.decal === decal));
+      applyAllCustomizations();
+    }
+
+    function setSpoilerStyle(spoiler) {
+      sound.playClick(650);
+      state.custom.spoiler = spoiler;
+      document.querySelectorAll('.spoiler-btn').forEach(b => b.classList.toggle('active', b.dataset.spoiler === spoiler));
+      buildCarMesh(CARS_DATA[state.selectedCarIndex]);
+    }
+
+    function setRimStyle(rim) {
+      sound.playClick(650);
+      state.custom.rim = rim;
+      document.querySelectorAll('.rim-btn').forEach(b => b.classList.toggle('active', b.dataset.rim === rim));
+      applyAllCustomizations();
+    }
+
+    function setNeonColor(neon) {
+      sound.playClick(720);
+      state.custom.neon = neon;
+      document.querySelectorAll('.neon-btn').forEach(b => b.classList.toggle('active', b.dataset.neon === neon));
+      applyAllCustomizations();
+    }
+
+    function resetCustomization() {
+      sound.playClick(450);
+      const car = CARS_DATA[state.selectedCarIndex];
+      state.custom = {
+        color: car.defaultColor,
+        colorName: 'Factory Default',
+        finish: 'metallic',
+        saturation: 100,
+        reflection: 85,
+        decal: 'none',
+        spoiler: 'gt',
+        rim: 'silver',
+        neon: 'off'
+      };
+      document.getElementById('saturation-slider').value = 100;
+      document.getElementById('reflection-slider').value = 85;
+      updatePaintSliders();
+      setPaintFinish('metallic');
+      setDecalStyle('none');
+      setSpoilerStyle('gt');
+      setRimStyle('silver');
+      setNeonColor('off');
+      buildCarMesh(car);
+      showToast('Customization Reset');
+    }
+
+    function saveCustomization() {
+      sound.playClick(820);
+      try {
+        localStorage.setItem('apex_birthday_custom_v1', JSON.stringify(state.custom));
+      } catch (e) {}
+      showToast('Customization Saved!');
+    }
+
+    function toggleTurntable() {
+      sound.playClick();
+      state.turntable = !state.turntable;
+      document.getElementById('turntable-label').textContent = state.turntable ? 'SPIN: ON' : 'SPIN: OFF';
+    }
+
+    function adjustZoom(delta) {
+      state.garageCamera.radius = Math.min(10.5, Math.max(4.0, state.garageCamera.radius + delta));
+    }
+
+    // Audio UI Controls
+    function toggleMute() {
+      sound.resume();
+      state.audio.muted = !state.audio.muted;
+      sound.updateVolume();
+      const iconPath = state.audio.muted
+        ? '<path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>'
+        : '<path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>';
+      document.getElementById('garage-sound-icon').innerHTML = iconPath;
+      document.getElementById('hud-sound-icon').innerHTML = iconPath;
+    }
+
+    function updateAudioSettings() {
+      state.audio.masterVolume = parseInt(document.getElementById('vol-master').value, 10) / 100;
+      document.getElementById('vol-master-label').textContent = `${Math.round(state.audio.masterVolume * 100)}%`;
+      state.audio.sfxEnabled = document.getElementById('toggle-sfx').checked;
+      state.audio.musicEnabled = document.getElementById('toggle-music').checked;
+      sound.updateVolume();
+    }
+
+    // =========================================================================
+    // 11. GARAGE ORBIT & ZOOM INTERACTION
+    // =========================================================================
+    canvas.addEventListener('pointerdown', (e) => {
+      sound.resume();
+      if (state.mode !== 'garage') return;
+      state.garageCamera.isDragging = true;
+      state.garageCamera.lastX = e.clientX;
+      state.garageCamera.lastY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.garageCamera.isDragging || state.mode !== 'garage') return;
+      const dx = e.clientX - state.garageCamera.lastX;
+      const dy = e.clientY - state.garageCamera.lastY;
+      state.garageCamera.lastX = e.clientX;
+      state.garageCamera.lastY = e.clientY;
+
+      state.garageCamera.theta -= dx * 0.007;
+      state.garageCamera.phi = Math.min(1.48, Math.max(0.85, state.garageCamera.phi - dy * 0.005));
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.garageCamera.isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      if (state.mode !== 'garage') return;
+      adjustZoom(e.deltaY * 0.003);
+    }, { passive: true });
+
+    // =========================================================================
+    // 12. RACING MODE START, CONTROLS, AUTO-DRIVE & BIRTHDAY REVEAL
+    // =========================================================================
+    function startRace() {
+      sound.resume();
+      sound.playClick(780);
+
+      state.mode = 'racing';
+      state.race = {
+        progressZ: 0,
+        xOffset: 0,
+        speed: 0,
+        steerAngle: 0,
+        nitro: 100,
+        isBoosting: false,
+        wheelRotation: 0,
+        finaleTriggered: false,
+        finaleTimer: 0,
+        timeScale: 1.0
+      };
+
+      // Switch 3D Scenes
+      garageGroup.visible = false;
+      trackGroup.visible = true;
+      buildRaceTrackWorld(state.selectedTrackId);
+
+      // Position Car at Starting Line
+      carRoot.rotation.set(0, 0, 0);
+      carRoot.position.set(getTrackPathX(0, state.selectedTrackId), getTrackElevationY(0, state.selectedTrackId), 0);
+
+      // Toggle UI Overlays
+      document.getElementById('garage-ui').classList.add('hidden');
+      document.getElementById('birthday-overlay').classList.add('hidden');
+      document.getElementById('birthday-overlay').classList.remove('flex', 'opacity-100');
+      document.getElementById('racing-hud').classList.remove('hidden');
+      document.getElementById('racing-hud').classList.add('flex');
+
+      const tr = TRACKS_DATA.find(t => t.id === state.selectedTrackId) || TRACKS_DATA[0];
+      document.getElementById('hud-track-title').textContent = tr.name;
+      document.getElementById('hud-track-subtitle').textContent = tr.tag;
+      document.getElementById('hud-finish-icon').textContent = tr.id === 'birthday' ? '🎂 SURPRISE' : '🏁 FINISH';
+
+      syncAutoDriveUI();
+      sound.setMusicMode('race');
+    }
+
+    function playAgain() {
+      sound.playClick(760);
+      confettiRunning = false;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      clearInterval(window._typewriterTimer);
+      startRace();
+    }
+
+    function returnToGarage() {
+      sound.playClick(540);
+      confettiRunning = false;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      clearInterval(window._typewriterTimer);
+      sound.updateEngine(0, false, false);
+
+      state.mode = 'garage';
+      garageGroup.visible = true;
+      trackGroup.visible = false;
+
+      scene.background = new THREE.Color(0x070a12);
+      scene.fog = new THREE.FogExp2(0x070a12, 0.018);
+
+      carRoot.position.set(0, 0, 0);
+      carRoot.rotation.set(0, 0, 0);
+      frontWheelPivots.forEach(p => p.rotation.y = 0);
+
+      document.getElementById('racing-hud').classList.add('hidden');
+      document.getElementById('racing-hud').classList.remove('flex');
+      document.getElementById('birthday-overlay').classList.add('hidden');
+      document.getElementById('birthday-overlay').classList.remove('flex', 'opacity-100');
+      document.getElementById('downhill-banner').classList.add('opacity-0');
+      document.getElementById('garage-ui').classList.remove('hidden');
+
+      sound.setMusicMode('garage');
+    }
+
+    function toggleAutoDrive() {
+      sound.playClick(680);
+      state.autoDrive = !state.autoDrive;
+      document.getElementById('setting-autodrive').checked = state.autoDrive;
+      syncAutoDriveUI();
+      showToast(state.autoDrive ? 'Auto-Drive Engaged' : 'Manual Control Active');
+    }
+
+    function syncAutoDriveSetting(val) {
+      state.autoDrive = val;
+      syncAutoDriveUI();
+    }
+
+    function syncAutoDriveUI() {
+      const dot = document.getElementById('autodrive-dot');
+      const txt = document.getElementById('autodrive-text');
+      if (state.autoDrive) {
+        dot.classList.remove('bg-slate-500');
+        dot.classList.add('bg-cyan-400', 'animate-ping');
+        txt.textContent = 'AUTO-DRIVE: ON';
+        txt.classList.add('text-cyan-300');
+      } else {
+        dot.classList.add('bg-slate-500');
+        dot.classList.remove('bg-cyan-400', 'animate-ping');
+        txt.textContent = 'AUTO-DRIVE: OFF';
+        txt.classList.remove('text-cyan-300');
+      }
+    }
+
+    function cycleCameraMode() {
+      sound.playClick(600);
+      state.cameraMode = (state.cameraMode + 1) % 3;
+      const names = ['Chase Cam', 'Hood Cam', 'Cinematic Far Cam'];
+      showToast(`Camera: ${names[state.cameraMode]}`);
+    }
+
+    // Keyboard Listeners
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') state.controls.gas = true;
+      if (k === 's' || e.key === 'ArrowDown' || e.code === 'Space') state.controls.brake = true;
+      if (k === 'a' || e.key === 'ArrowLeft') state.controls.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') state.controls.right = true;
+      if (e.key === 'Shift') state.controls.boost = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') state.controls.gas = false;
+      if (k === 's' || e.key === 'ArrowDown' || e.code === 'Space') state.controls.brake = false;
+      if (k === 'a' || e.key === 'ArrowLeft') state.controls.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') state.controls.right = false;
+      if (e.key === 'Shift') state.controls.boost = false;
+    });
+
+    // Bind On-Screen Touch & Mouse Hold Buttons
+    function bindPadControl(elementId, controlKey) {
+      const el = document.getElementById(elementId);
+      const press = (e) => {
+        e.preventDefault();
+        sound.resume();
+        state.controls[controlKey] = true;
+        el.classList.add('pressed');
+      };
+      const release = (e) => {
+        e.preventDefault();
+        state.controls[controlKey] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('mousedown', press);
+      el.addEventListener('mouseup', release);
+      el.addEventListener('mouseleave', release);
+      el.addEventListener('touchstart', press, { passive: false });
+      el.addEventListener('touchend', release, { passive: false });
+      el.addEventListener('touchcancel', release, { passive: false });
+    }
+
+    bindPadControl('ctrl-left', 'left');
+    bindPadControl('ctrl-right', 'right');
+    bindPadControl('ctrl-gas', 'gas');
+    bindPadControl('ctrl-brake', 'brake');
+    bindPadControl('ctrl-boost', 'boost');
+
+    // =========================================================================
+    // 13. BIRTHDAY FINALE TRIGGER & TYPEWRITER REVEAL
+    // =========================================================================
+    function triggerBirthdayFinale() {
+      if (state.race.finaleTriggered) return;
+      state.race.finaleTriggered = true;
+      state.mode = 'finale';
+      state.race.finaleTimer = 0;
+
+      // Transition to warm birthday celebration melody & screen confetti
+      sound.updateEngine(0, false, false);
+      sound.setMusicMode('birthday');
+      startScreenConfetti();
+
+      // Hide driving controls cleanly so the 3D cake & car shine
+      document.getElementById('racing-hud').classList.add('hidden');
+      document.getElementById('racing-hud').classList.remove('flex');
+
+      // Launch celebratory 3D fireworks above the hilltop cake
+      const finishZ = currentTrackConfig.length;
+      const finishX = getTrackPathX(finishZ, state.selectedTrackId);
+      const finishY = getTrackElevationY(finishZ, state.selectedTrackId);
+
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => {
+          spawn3DFirework(new THREE.Vector3(
+            finishX + (Math.random() - 0.5) * 18,
+            finishY + 11 + Math.random() * 8,
+            finishZ + 12 + (Math.random() - 0.5) * 10
+          ));
+        }, i * 450);
+      }
+
+      // After 2.3 seconds of admiring the car arriving beside the giant birthday cake & fireworks, reveal the letter
+      setTimeout(() => {
+        const overlay = document.getElementById('birthday-overlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        requestAnimationFrame(() => {
+          overlay.classList.remove('opacity-0');
+          overlay.classList.add('opacity-100');
+        });
+        startBirthdayTypewriter();
+      }, 2300);
+    }
+
+    function startBirthdayTypewriter() {
+      const msgEl = document.getElementById('birthday-message-text');
+      const actionsEl = document.getElementById('birthday-actions');
+      const skipBtn = document.getElementById('btn-skip-typing');
+
+      msgEl.textContent = '';
+      msgEl.classList.add('cursor-blink');
+      actionsEl.classList.add('opacity-0', 'pointer-events-none');
+      skipBtn.classList.remove('hidden');
+
+      let idx = 0;
+      clearInterval(window._typewriterTimer);
+      window._typewriterTimer = setInterval(() => {
+        if (idx < EXACT_BIRTHDAY_MESSAGE.length) {
+          msgEl.textContent += EXACT_BIRTHDAY_MESSAGE[idx];
+          idx++;
+          // Auto-scroll smoothly as new lines type
+          msgEl.parentElement.scrollTop = msgEl.parentElement.scrollHeight;
+        } else {
+          finishTypewriterImmediately();
+        }
+      }, 26);
+    }
+
+    function finishTypewriterImmediately() {
+      clearInterval(window._typewriterTimer);
+      const msgEl = document.getElementById('birthday-message-text');
+      const actionsEl = document.getElementById('birthday-actions');
+      const skipBtn = document.getElementById('btn-skip-typing');
+
+      msgEl.textContent = EXACT_BIRTHDAY_MESSAGE;
+      msgEl.classList.remove('cursor-blink');
+      skipBtn.classList.add('hidden');
+      actionsEl.classList.remove('opacity-0', 'pointer-events-none');
+    }
+
+    // =========================================================================
+    // 14. MAIN REAL-TIME SIMULATION & RENDER LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Update floating balloons & flickering cake candles if visible
+      floatingBalloons.forEach(b => {
+        b.mesh.position.y = b.baseY + Math.sin(elapsed * 2.2 + b.phase) * 0.55;
+      });
+      cakeCandleFlames.forEach((f, i) => {
+        const s = 0.9 + Math.sin(elapsed * 16 + i * 2) * 0.18;
+        f.scale.set(0.8 * s, 1.5 * s, 0.8 * s);
+      });
+
+      // Update 3D Fireworks
+      for (let i = activeFireworks.length - 1; i >= 0; i--) {
+        const fw = activeFireworks[i];
+        fw.life -= rawDt;
+        const posAttr = fw.points.geometry.attributes.position;
+        for (let p = 0; p < fw.velocities.length / 3; p++) {
+          fw.velocities[p * 3 + 1] -= 9.8 * rawDt * 0.5; // gravity
+          posAttr.array[p * 3]     += fw.velocities[p * 3] * rawDt;
+          posAttr.array[p * 3 + 1] += fw.velocities[p * 3 + 1] * rawDt;
+          posAttr.array[p * 3 + 2] += fw.velocities[p * 3 + 2] * rawDt;
+        }
+        posAttr.needsUpdate = true;
+        fw.points.material.opacity = Math.max(0, fw.life / 1.4);
+        if (fw.life <= 0) {
+          fireworksGroup.remove(fw.points);
+          fw.points.geometry.dispose();
+          fw.points.material.dispose();
+          activeFireworks.splice(i, 1);
+        }
+      }
+
+      updateScreenConfetti();
+
+      // -----------------------------------------------------------------------
+      // MODE A: GARAGE SHOWROOM CAMERA & TURNTABLE
+      // -----------------------------------------------------------------------
+      if (state.mode === 'garage') {
+        if (state.turntable && !state.garageCamera.isDragging) {
+          state.garageCamera.theta += rawDt * 0.32;
+        }
+        const r = state.garageCamera.radius;
+        const theta = state.garageCamera.theta;
+        const phi = state.garageCamera.phi;
+
+        camera.position.x = r * Math.sin(phi) * Math.sin(theta);
+        camera.position.y = r * Math.cos(phi) + 0.55;
+        camera.position.z = r * Math.sin(phi) * Math.cos(theta);
+        camera.lookAt(0, 0.72, 0);
+        camera.fov += (45 - camera.fov) * 0.1;
+        camera.updateProjectionMatrix();
+      }
+
+      // -----------------------------------------------------------------------
+      // MODE B: ACTIVE PLAYABLE 3D RACING
+      // -----------------------------------------------------------------------
+      else if (state.mode === 'racing') {
+        const carSpec = CARS_DATA[state.selectedCarIndex];
+        const maxSpeedUnits = (carSpec.topSpeed / 3.6) * 0.95; // ~85-95 units/sec
+        const accelRate = 24 + carSpec.accel * 2.2;
+        const brakeRate = 55;
+        const handlingRate = 1.6 + carSpec.handling * 0.14;
+
+        // Auto-Drive vs Manual Inputs
+        let gasInput = state.controls.gas;
+        let brakeInput = state.controls.brake;
+        let leftInput = state.controls.left;
+        let rightInput = state.controls.right;
+        let boostInput = state.controls.boost;
+
+        if (state.autoDrive) {
+          gasInput = true;
+          brakeInput = false;
+          // Smoothly steer toward center of upcoming road curve
+          const targetX = getTrackPathX(state.race.progressZ + 12, state.selectedTrackId);
+          const diffX = targetX - (getTrackPathX(state.race.progressZ, state.selectedTrackId) + state.race.xOffset);
+          if (diffX > 0.35) leftInput = true;
+          else if (diffX < -0.35) rightInput = true;
+        }
+
+        // Nitro Boost Logic
+        if (boostInput && state.race.nitro > 2 && state.race.speed > 10) {
+          state.race.isBoosting = true;
+          state.race.nitro = Math.max(0, state.race.nitro - 28 * rawDt);
+        } else {
+          state.race.isBoosting = false;
+          state.race.nitro = Math.min(100, state.race.nitro + 12 * rawDt);
+        }
+
+        const effectiveMaxSpeed = state.race.isBoosting ? maxSpeedUnits * 1.32 : maxSpeedUnits;
+
+        // Acceleration / Braking Physics
+        if (gasInput) {
+          state.race.speed += (state.race.isBoosting ? accelRate * 1.65 : accelRate) * rawDt;
+        } else if (brakeInput) {
+          state.race.speed -= brakeRate * rawDt;
+        } else {
+          // Natural rolling aerodynamic drag
+          state.race.speed *= Math.pow(0.45, rawDt);
+        }
+
+        state.race.speed = Math.max(-18, Math.min(effectiveMaxSpeed, state.race.speed));
+        if (Math.abs(state.race.speed) < 0.15 && !gasInput && !brakeInput) state.race.speed = 0;
+
+        // Steering & Lateral Road Position
+        const steerDir = (leftInput ? 1 : 0) - (rightInput ? 1 : 0);
+        state.race.steerAngle += (steerDir * 0.38 - state.race.steerAngle) * Math.min(1, rawDt * 10);
+
+        const speedFactor = Math.min(1, Math.abs(state.race.speed) / 22);
+        state.race.xOffset += state.race.steerAngle * handlingRate * 14 * speedFactor * rawDt;
+        // Clamp within road guardrails (-5.4 to +5.4 from road centerline)
+        state.race.xOffset = Math.max(-5.4, Math.min(5.4, state.race.xOffset));
+
+        // Advance along track Z
+        state.race.progressZ += state.race.speed * rawDt;
+        state.race.progressZ = Math.max(0, state.race.progressZ);
+
+        const z = state.race.progressZ;
+        const roadCenterX = getTrackPathX(z, state.selectedTrackId);
+        const roadY = getTrackElevationY(z, state.selectedTrackId);
+
+        const nextZ = z + 2;
+        const nextRoadCenterX = getTrackPathX(nextZ, state.selectedTrackId);
+        const nextRoadY = getTrackElevationY(nextZ, state.selectedTrackId);
+
+        const roadYaw = Math.atan2(nextRoadCenterX - roadCenterX, 2);
+        const roadPitch = -Math.atan2(nextRoadY - roadY, 2);
+
+        carRoot.position.set(roadCenterX + state.race.xOffset, roadY, z);
+        carRoot.rotation.y = roadYaw + state.race.steerAngle * 0.55;
+        carRoot.rotation.x = roadPitch;
+        carRoot.rotation.z = -state.race.steerAngle * 0.14 * speedFactor; // Realistic body roll
+
+        // Spin Wheels & Turn Front Tires
+        state.race.wheelRotation += (state.race.speed * rawDt) / 0.39;
+        carWheels.forEach(w => w.rotation.x = state.race.wheelRotation);
+        frontWheelPivots.forEach(p => p.rotation.y = state.race.steerAngle * 0.75);
+
+        // Nitro Exhaust Flames & Speed Lines Vignette
+        const speedLinesEl = document.getElementById('speed-lines');
+        if (state.race.isBoosting) {
+          if (nitroFlameLeft) nitroFlameLeft.material.opacity = 0.85 + Math.random() * 0.15;
+          if (nitroFlameRight) nitroFlameRight.material.opacity = 0.85 + Math.random() * 0.15;
+          speedLinesEl.style.opacity = '1';
+        } else {
+          if (nitroFlameLeft) nitroFlameLeft.material.opacity = 0;
+          if (nitroFlameRight) nitroFlameRight.material.opacity = 0;
+          speedLinesEl.style.opacity = '0';
+        }
+
+        // Update Engine Audio
+        sound.updateEngine(Math.abs(state.race.speed) / maxSpeedUnits, state.race.isBoosting, true);
+
+        // Update HUD Telemetry
+        const displayKmh = Math.round(Math.abs(state.race.speed) * 3.6);
+        document.getElementById('hud-speed').textContent = displayKmh;
+        document.getElementById('hud-gear').textContent =
+          state.race.speed < -0.5 ? 'R' :
+          displayKmh === 0 ? 'N' :
+          Math.min(6, Math.ceil(displayKmh / 55));
+
+        document.getElementById('hud-nitro-pct').textContent = `${Math.round(state.race.nitro)}%`;
+        document.getElementById('hud-nitro-bar').style.width = `${state.race.nitro}%`;
+
+        const pct = Math.min(100, Math.round((z / currentTrackConfig.length) * 100));
+        document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+        document.getElementById('hud-progress-label').textContent = `${pct}% TO DESTINATION`;
+
+        // Show dramatic downhill approach banner on Birthday Adventure
+        const downhillBanner = document.getElementById('downhill-banner');
+        if (state.selectedTrackId === 'birthday' && z > 850 && z < currentTrackConfig.length - 40) {
+          downhillBanner.classList.remove('opacity-0', 'translate-y-4');
+          downhillBanner.classList.add('opacity-100', 'translate-y-0');
+        } else {
+          downhillBanner.classList.add('opacity-0', 'translate-y-4');
+          downhillBanner.classList.remove('opacity-100', 'translate-y-0');
+        }
+
+        // Dynamic Chase Camera Follow
+        const targetFov = state.race.isBoosting ? 64 : 52 + (displayKmh / 350) * 8;
+        camera.fov += (targetFov - camera.fov) * 0.1;
+        camera.updateProjectionMatrix();
+
+        if (state.cameraMode === 0) {
+          // Responsive Chase Camera
+          const camX = carRoot.position.x - Math.sin(roadYaw) * 6.8;
+          const camY = carRoot.position.y + 2.55;
+          const camZ = carRoot.position.z - Math.cos(roadYaw) * 6.8;
+          camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, rawDt * 12));
+          camera.lookAt(carRoot.position.x + Math.sin(roadYaw) * 8, carRoot.position.y + 1.1, carRoot.position.z + Math.cos(roadYaw) * 8);
+        } else if (state.cameraMode === 1) {
+          // Hood / Bonnet First-Person Perspective
+          camera.position.set(carRoot.position.x, carRoot.position.y + 1.18, carRoot.position.z + 0.45);
+          camera.lookAt(carRoot.position.x + Math.sin(carRoot.rotation.y) * 20, carRoot.position.y + 1.0, carRoot.position.z + Math.cos(carRoot.rotation.y) * 20);
+        } else {
+          // Wide Cinematic Angle
+          camera.position.set(carRoot.position.x + 4.5, carRoot.position.y + 3.8, carRoot.position.z - 9.5);
+          camera.lookAt(carRoot.position.x, carRoot.position.y + 1.0, carRoot.position.z + 6);
+        }
+
+        // Check Destination Arrival -> Trigger Birthday Finale!
+        if (z >= currentTrackConfig.length) {
+          triggerBirthdayFinale();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODE C: BIRTHDAY FINALE CINEMATIC SLOW-MO & ORBIT AROUND CAR + CAKE
+      // -----------------------------------------------------------------------
+      else if (state.mode === 'finale') {
+        state.race.finaleTimer += rawDt;
+        document.getElementById('speed-lines').style.opacity = '0';
+
+        // Gently coast the car to a smooth stop beside the Giant Birthday Cake
+        const finishZ = currentTrackConfig.length + 9.5;
+        const finishX = getTrackPathX(currentTrackConfig.length, state.selectedTrackId) - 1.5;
+        const finishY = getTrackElevationY(currentTrackConfig.length, state.selectedTrackId);
+
+        carRoot.position.lerp(new THREE.Vector3(finishX, finishY + 0.16, finishZ), Math.min(1, rawDt * 2.2));
+        carRoot.rotation.x *= 0.9;
+        carRoot.rotation.z *= 0.9;
+        // Angle the car gracefully toward the giant cake
+        carRoot.rotation.y += (-0.35 - carRoot.rotation.y) * Math.min(1, rawDt * 2.0);
+
+        // Occasional celebratory fireworks in background
+        if (Math.random() < rawDt * 1.4) {
+          spawn3DFirework(new THREE.Vector3(
+            finishX + (Math.random() - 0.5) * 24,
+            finishY + 12 + Math.random() * 9,
+            finishZ + 8 + (Math.random() - 0.5) * 14
+          ));
+        }
+
+        // Cinematic Camera Sweep framing both the Car and the Giant Birthday Cake
+        const orbitAngle = Math.sin(state.race.finaleTimer * 0.35) * 0.55 - 0.25;
+        const centerTarget = new THREE.Vector3(finishX + 3.0, finishY + 1.8, finishZ + 0.5);
+        camera.position.x = centerTarget.x + Math.sin(orbitAngle) * 11.5;
+        camera.position.y = centerTarget.y + 2.8;
+        camera.position.z = centerTarget.z - Math.cos(orbitAngle) * 11.5;
+        camera.lookAt(centerTarget);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 15. WINDOW RESIZE HANDLER & INITIAL BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    });
+
+    window.onload = () => {
+      renderCarList();
+      renderTrackList();
+      buildCarMesh(CARS_DATA[state.selectedCarIndex]);
+      updateCarUIInfo();
+      animate();
+    };
+  </script>
+</body>
+</html>
